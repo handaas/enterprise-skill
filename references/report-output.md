@@ -8,7 +8,7 @@
 - Markdown：知识库 / wiki / PRD / 后续手工编辑。
 - JSON：系统集成或二次处理。
 
-`compose_report.py` 通过 `--report-output <path>` 同时产出 HTML + Markdown；`--output <path>` 产出 JSON。`render_report.py` 可基于已有 JSON 重渲染。
+`compose_report.py` 通过 `--report-output <path>` 同时产出 HTML + Markdown；`--output <path>` 产出 JSON；默认同时在输出目录生成 **交互股权穿透图谱 HTML**（`多级股权穿透图谱_<主体>.html`，含静态树状 `<svg>`）与 **5-Sheet Excel 台账**（`多级股权穿透与关联台账_<主体>.xlsx`）。`render_report.py` 可基于已有 JSON 重渲染。
 
 ## 报告结构（7 章）
 
@@ -100,11 +100,15 @@ python scripts/compose_report.py \
   --output output/enterprise.json \
   --report-output output/enterprise.html
 
-# 2. 真实查询 + 渲染（需 MCP 连接就绪）
+# 2. 真实查询 + 渲染（产出 6-Sheet 穿透台账 + 双向图谱 HTML，默认 L4 深挖 10 家关联方）
 python scripts/compose_report.py \
   --enterprise "深圳市汇川技术股份有限公司" \
+  --probe-top 10 \
   --output output/enterprise.json \
   --report-output output/enterprise.html
+
+# 仅保留 L3 循环/空壳核查（跳过跨风险与标讯 MCP 探测）
+python scripts/compose_report.py --enterprise "深圳市汇川技术股份有限公司" --no-deep-probe --output output/enterprise_l3.json
 
 # 3. 关键词自动补全
 python scripts/compose_report.py --enterprise "汇川技术" --report-output output/huichuan.html

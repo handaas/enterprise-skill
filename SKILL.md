@@ -1,9 +1,9 @@
 ---
 name: enterprise-report
-description: Use for generating a professional enterprise big-data report (企业大数据报告) from the HandaaS enterprise MCP — covering 工商信息、企业简介、企业标签、企业业务、控股股东、对外投资、分支机构、主要人员. Trigger when users ask for “企业大数据报告”, “企业工商报告”, “查一家公司的工商信息/股东/对外投资/分支机构/主要人员”, “企业尽调报告”, “企业画像”, or “生成企业分析报告”. Infer the canonical enterprise name (auto-fuzzy-completing a keyword), pick the right MCP tools, and produce HTML + Markdown + JSON reports automatically. MCP 服务名称触发词：企业信息洞察。
+description: Use for generating a multi-level equity penetration graph & enterprise intelligence deliverables (多级股权穿透 / 企业大数据报告) from the HandaaS enterprise MCP — covering 多级向上股东穿透、对外投资穿透、实际控制人、工商信息、分支机构、主要人员交叉任职. Trigger when users ask for “多级股权穿透”, “股权穿透图”, “实际控制人查询”, “企业大数据报告”, “查一家公司的工商信息/股东/对外投资/分支机构/主要人员”, or “生成企业分析报告”. Supports both four-level graph/actual-controller APIs and bounded multi-hop fallback, automatically producing an interactive SVG equity graph HTML, a 5-Sheet Excel ledger (.xlsx), and compatible HTML/MD/JSON reports. MCP 服务名称触发词：企业信息洞察。
 ---
 
-# 企业大数据报告
+# 多级股权穿透（enterprise-skill）
 
 ## 用户契约
 
@@ -19,7 +19,23 @@ description: Use for generating a professional enterprise big-data report (企�
 6. 报告正文必须是专业研究报告风格：只见企业事实与结构化数据，绝不出现“联网收集”“Skill 生成”、工具名、入参、product_id、内部字段或空表。
 7. 绝不打印 `secret_id`、`secret_key`、签名、token 或原始签名请求。
 8. 默认 dry-run；真实付费 / 凭证调用需用户明确要求且 MCP 连接配置完整。
-9. 数据为空时明确说明数据范围 / 口径，不渲染空表、不臆造事实。
+9. 数据为空时明确说明数据范围 / 口径，不渲染空表、不臆造事实；**按需关闭的可选模块（如 `--no-deep-probe`）必须在 Excel、HTML 图谱等全部交付物中彻底隐藏，禁止展示“未启用”空壳**。
+
+## 分析前需求澄清（表单点选，内置猜想）
+
+若用户仅提供企业名称或简称、分析视角与穿透层级尚未明确，**在调用 MCP 前先发起一轮轻量表单澄清**（优先使用 `ask_question` 交互表单，每题首项内置基于上下文推导的 `(推荐)` 猜想，用户只需点选；若用户已指明全部参数或要求按默认全量跑，则直接采用 `(推荐)` 跳过澄清）：
+
+1. **股权穿透目标视角（单选）**：`集团全景摸底与实控人穿透 (推荐)` / `投前核查与循环空壳/零实缴排查` / `关联方标讯协同与对外投资版图`
+2. **可选深度穿透模块（多选，未选模块交付物直接隐藏）**：
+   - `四级图谱与实际控制人穿透 (推荐)`
+   - `L4 跨风险与标讯 MCP 关联方传导穿透 Top 10 (推荐)` → 未选传 `--no-deep-probe`
+3. **穿透深度与主体上限（单选）**：`默认深度 2 级 + L4 关联方 Top 10 (推荐)` / `深度 3 级 + L4 Top 20 极致模式` / `仅 L3 域内股权排查（隐藏 L4 矩阵）`
+
+- **采样分页预算（单选，按需控制计费与统计置信度）**：`快速 1 页（默认初筛，--max-pages 1）` / `标准 5 页（推荐，兼顾复购/分布规律与成本，--max-pages 5）` / `深度 20 页（全量深挖，--max-pages 20）`。若单页截断样本 `< 30` 条，结论引擎自动将明细级发现标注为「样本观察」并在摘要提示扩页建议。
+
+## MCP 回数第一步：数据质检与清洗加工（强制）
+
+拿到股东、对外投资、分支机构、主要人员等 MCP 原始数据后，**第一步必须执行 `equity_hygiene.py` 清洗加工**：按归一化主体键（统一全半角括号与空白）去重、标注越界持股比例或异常注册日期（严守上游比例原精度不四舍五入），并记录审计摘要于 `data_source.data_hygiene`，再进入穿透图谱与取证计算。
 
 
 - MCP 返回的嵌套 JSON 字符串（如金额 `{"coinType":"人民币","value":430000000.0}`、地址 `{"city":"杭州市",...}`）必须解析为可读文本（如"4.30 亿 人民币"、"浙江省杭州市"），绝不在报告正文、表格或指标中输出原始 JSON 字符串。
@@ -152,7 +168,8 @@ python scripts/render_report.py --input output/enterprise.json --output output/e
 - `executive_summary`：3-5 条核心发现要点。
 - `metrics`：注册资本、成立时间、经营状态、对外投资数、分支机构数、主要人员数、股东数等指标卡。
 - `caliber`：匹配对象、匹配方式、数据范围、产品、局限。
-- `core_analysis`：工商基础（KV）、企业简介（文本）、企业业务（文本）、企业标签、股东、对外投资、分支机构、主要人员（表格）。
+- `core_analysis`：工商基础（KV）、企业简介（文本）、企业标签、股东、对外投资、分支机构、主要人员（表格），以及多级穿透引擎 `equity_penetration`（上下游穿透树、实际控制人、高管交叉任职、各跳原值比例）与深度排查结果 `equity_forensics`（L3 双向交叉持股闭环/非存续被投/零实缴核验 + L4 跨风险与标讯集团风险传导及同甲方投标协同）。
+- `deliverables`：当指定 `--output` 或 `--report-output` 时（除非传入 `--no-deliverables`），同目录产出双向可缩放交互 `多级股权穿透图谱_<主体>.html`（内置静态树状 `<svg>` 保底 + 深度排查风险传导抽屉）与 6-Sheet `多级股权穿透与关联台账_<主体>.xlsx`（含第 6 页《集团风险传导与空壳循环排查》）。支持 `--probe-top N`（默认 `10`）与 `--no-deep-probe`（仅保留 L3 本域循环与空壳分析）。
 - `representative_records`：代表性记录（对外投资 + 分支机构 Top N）。
 - `insights`：结构化特征与解读（投资布局 / 分支网络 / 股权结构 / 核心人员）。
 - `data_source`：MCP server、数据产品、生成时间、是否 dry-run。

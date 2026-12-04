@@ -31,6 +31,13 @@ import mcp_client
 from render_report import build_payload as render_build_payload  # noqa: F401  (kept for clarity)
 from semantic_review import prepare_draft
 from render_report import render_html, render_markdown, html_to_pdf
+from equity_penetration import build_equity_penetration, collect_recursive_trees
+from equity_cross_probe import probe_affiliates_risk_and_bidding
+from equity_forensics import build_equity_forensics, select_affiliate_targets
+from equity_conclusions import synthesize_equity_conclusions
+from equity_hygiene import clean_records_payload, summarize_hygiene
+from deliver_equity_graph import render_equity_graph_html
+from deliver_equity_workbook import build_equity_workbook
 
 SAMPLE_PATH = pathlib.Path(__file__).resolve().parent.parent / "assets" / "report.example.json"
 
@@ -41,6 +48,39 @@ T_HOLDER = "enterprise_get_enterprise_holder_info"
 T_INVEST = "enterprise_get_enterprise_invest_info"
 T_BRANCH = "enterprise_get_enterprise_branch_info"
 T_PERSON = "enterprise_get_enterprise_main_person_info"
+T_ACTUAL_CTRL = "enterprise_get_actual_controller"
+T_FOUR_LEVEL = "enterprise_get_four_level_graph"
+
+
+def _available_tool_names() -> set[str]:
+    try:
+        if not mcp_client.get_connection_config():
+            return set()
+        return set(mcp_client.tool_names())
+    except Exception:
+        return set()
+
+
+def _safe_filename(name: str) -> str:
+    cleaned = re.sub(r'[\\/:*?"<>|\s]+', "_", str(name or "").strip()).strip("_")
+    return (cleaned or "目标企业")[:40]
+
+
+def generate_deliverables(payload: Dict[str, Any], out_dir: pathlib.Path) -> List[Dict[str, str]]:
+    """Produce interactive equity penetration HTML graph + 5-Sheet Excel workbook."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    subject = payload.get("subject") or {}
+    safe_name = _safe_filename(str(subject.get("enterprise") or subject.get("match_raw") or "目标企业"))
+    graph_path = out_dir / f"多级股权穿透图谱_{safe_name}.html"
+    xlsx_path = out_dir / f"多级股权穿透与关联台账_{safe_name}.xlsx"
+    graph_path.write_text(render_equity_graph_html(payload), encoding="utf-8")
+    build_equity_workbook(payload, xlsx_path)
+    deliverables = [
+        {"kind": "equity_graph_html", "title": "多级股权穿透交互图谱", "path": str(graph_path)},
+        {"kind": "xlsx", "title": "多级股权穿透与关联台账", "path": str(xlsx_path)},
+    ]
+    payload["deliverables"] = deliverables
+    return deliverables
 
 
 # --------------------------------------------------------------------------- #
@@ -368,13 +408,15 @@ def _known_count(payload: Any) -> Optional[int]:
 def _match_type_text(subject: Mapping[str, Any]) -> str:
     reason = str(subject.get("resolve_reason") or "")
     total = subject.get("fuzzy_total")
+    kw_labels = {"name": "企业名称", "socialCreditCode": "统一社会信用代码", "regNumber": "注册号", "nameId": "企业ID"}
+    kw_cn = kw_labels.get(str(subject.get("keywordType") or "name"), str(subject.get("keywordType") or "企业名称"))
     if subject.get("requires_confirmation"):
         return f"多候选待确认（模糊查询返回 {total if total is not None else '多个'} 个候选，未静默采用首条）"
     if "模糊" in reason or "候选" in reason:
-        return f"关键词模糊查询后唯一匹配（keywordType={subject.get('keywordType', 'name')}）"
+        return f"关键词模糊查询后唯一匹配（匹配依据：{kw_cn}）"
     if "全称" in reason or "视为" in reason:
-        return f"按输入名称直接查询（keywordType={subject.get('keywordType', 'name')}；未做候选核验）"
-    return f"企业主体匹配（keywordType={subject.get('keywordType', 'name')}）"
+        return f"按输入名称直接查询（匹配依据：{kw_cn}；未做候选核验）"
+    return f"企业主体匹配（匹配依据：{kw_cn}）"
 
 
 def build_caliber(subject: Mapping[str, Any]) -> Dict[str, Any]:
@@ -998,17 +1040,25 @@ def build_abstract(subject: Mapping[str, Any], core: Mapping[str, Any], metrics:
 # Dry-run sample
 # --------------------------------------------------------------------------- #
 
-def build_dry_run_payload(raw: str, keyword_type: str) -> Dict[str, Any]:
+def build_dry_run_payload(raw: str, keyword_type: str, *, depth: int = 2, min_ratio: float = 10.0) -> Dict[str, Any]:
     try:
         sample = load_json_file(SAMPLE_PATH)
     except Exception:
         sample = {}
     sample = sample if isinstance(sample, dict) else {}
     subject = sample.get("subject") or {"enterprise": raw, "matchKeyword": raw, "keywordType": keyword_type, "match_raw": raw}
-    subject = {**subject, "match_raw": raw, "keywordType": keyword_type}
-    core = sample.get("core_analysis") or {}
+    subject = {**subject, "enterprise": raw or subject.get("enterprise"), "matchKeyword": raw or subject.get("matchKeyword"),
+               "match_raw": raw, "keywordType": keyword_type}
+    core = copy.deepcopy(sample.get("core_analysis") or {})
     metrics = sample.get("metrics") or []
-    return _assemble(subject, core, metrics, dry_run=True)
+    report = _assemble(subject, core, metrics, dry_run=True)
+    report["core_analysis"]["equity_penetration"] = build_equity_penetration(
+        report["subject"], report["core_analysis"], depth=depth, min_ratio=min_ratio, dry_run=True
+    )
+    report["core_analysis"]["equity_forensics"] = build_equity_forensics(
+        report["core_analysis"]["equity_penetration"], report["core_analysis"], dry_run=True
+    )
+    return synthesize_equity_conclusions(report)
 
 
 # --------------------------------------------------------------------------- #
@@ -1033,8 +1083,9 @@ def _assemble(
         total_secs = len(secs)
         populated = sum(1 for s in secs if isinstance(s, dict) and _has_evidence(ca.get(s.get("key"))))
     else:
-        total_secs = max(1, len([k for k in ca if k != "sections"]))
-        populated = sum(1 for k in ca if k != "sections" and _has_evidence(ca.get(k)))
+        _skip_keys = {"sections", "equity_penetration", "equity_forensics"}
+        total_secs = max(1, len([k for k in ca if k not in _skip_keys]))
+        populated = sum(1 for k in ca if k not in _skip_keys and _has_evidence(ca.get(k)))
     quality_report = {
         "total_sections": total_secs,
         "populated_sections": populated,
@@ -1102,7 +1153,17 @@ def _holder_numeric_evidence(holder: Any) -> Dict[str, Any]:
     return {"numeric_evidence": evidence} if evidence else {}
 
 
-def build_payload(raw: str, keyword_type: str) -> Dict[str, Any]:
+def build_payload(
+    raw: str,
+    keyword_type: str,
+    *,
+    depth: int = 2,
+    min_ratio: float = 10.0,
+    max_penetration_calls: int = 12,
+    enable_penetration: bool = False,
+    deep_probe: bool = False,
+    probe_top: int = 10,
+) -> Dict[str, Any]:
     resolved = resolve_enterprise_name(raw)
     if (resolved.get("fuzzy_total") or 0) > 1:
         subject = build_subject(raw, resolved, keyword_type)
@@ -1116,14 +1177,64 @@ def build_payload(raw: str, keyword_type: str) -> Dict[str, Any]:
     branch = _safe_call(T_BRANCH, {"keyword": enterprise})
     person = _safe_call(T_PERSON, {"keyword": enterprise})
 
+    # First step after MCP retrieval: deduplicate & check ratio/date anomalies
+    holder, h_audit = clean_records_payload(holder, dataset="股东信息", key_fields=("name", "holderName", "holderType"))
+    invest, i_audit = clean_records_payload(invest, dataset="对外投资", key_fields=("name", "entName", "investName"))
+    branch, b_audit = clean_records_payload(branch, dataset="分支机构", key_fields=("name", "branchName"))
+    person, p_audit = clean_records_payload(person, dataset="主要人员", key_fields=("name", "position", "jobTitle"))
+    data_hygiene = summarize_hygiene([h_audit, i_audit, b_audit, p_audit])
+
+    four_level_graph = None
+    actual_controller = None
+    recursive_result = None
+    if enable_penetration:
+        avail = _available_tool_names()
+        if T_ACTUAL_CTRL in avail:
+            actual_controller = _safe_call(T_ACTUAL_CTRL, {"matchKeyword": enterprise, "keywordType": "name"})
+        if T_FOUR_LEVEL in avail:
+            four_level_graph = _safe_call(T_FOUR_LEVEL, {"matchKeyword": enterprise, "keywordType": "name"})
+        elif depth > 1 and max_penetration_calls > 0:
+            def _fetch(kind: str, ent: str) -> Any:
+                return _safe_call(T_HOLDER if kind == "holder" else T_INVEST, {"keyword": ent})
+            recursive_result = collect_recursive_trees(
+                enterprise, holder, invest, _fetch,
+                depth=depth, min_ratio=min_ratio, max_calls=max_penetration_calls,
+            )
+
     subject = build_subject(raw, resolved, keyword_type)
     core = build_core_analysis(base, holder, invest, branch, person)
     metrics = build_metrics(base, holder, invest, branch, person)
-    return _assemble(
+    report = _assemble(
         subject, core, metrics,
         dry_run=False,
         source_evidence=_holder_numeric_evidence(holder),
     )
+    pen = build_equity_penetration(
+        report["subject"], report["core_analysis"],
+        four_level_graph=four_level_graph,
+        actual_controller=actual_controller,
+        recursive_result=recursive_result,
+        holder_raw=holder,
+        invest_raw=invest,
+        depth=depth,
+        min_ratio=min_ratio,
+        max_calls=max_penetration_calls,
+        dry_run=False,
+    )
+    report["core_analysis"]["equity_penetration"] = pen
+    probe_res: Optional[Dict[str, Any]] = None
+    if deep_probe and probe_top > 0:
+        targets = select_affiliate_targets(pen, max_entities=probe_top)
+        if targets:
+            probe_res = probe_affiliates_risk_and_bidding(targets, max_entities=probe_top)
+    forensics = build_equity_forensics(
+        pen, report["core_analysis"], probe_result=probe_res, dry_run=False
+    )
+    forensics["deep_probe_enabled"] = bool(deep_probe)
+    report["core_analysis"]["equity_forensics"] = forensics
+    report.setdefault("data_source", {})["enabled_modules"] = {"deep_probe_enabled": bool(deep_probe)}
+    report["data_source"]["data_hygiene"] = data_hygiene
+    return synthesize_equity_conclusions(report)
 
 
 def _parse_amount_text(text: Any) -> Optional[float]:
@@ -1194,7 +1305,8 @@ def _refresh_quality_report(report: Dict[str, Any]) -> Dict[str, Any]:
         total = len(sections)
         populated = sum(1 for s in sections if isinstance(s, dict) and _has_evidence(core.get(s.get("key"))))
     else:
-        keys = [k for k in core if k != "sections"]
+        _skip_keys = {"sections", "equity_penetration", "equity_forensics"}
+        keys = [k for k in core if k not in _skip_keys]
         total = max(1, len(keys))
         populated = sum(1 for k in keys if _has_evidence(core.get(k)))
     source = report.setdefault("data_source", {})
@@ -1206,7 +1318,7 @@ def _refresh_quality_report(report: Dict[str, Any]) -> Dict[str, Any]:
         "metric": "section_fill_rate",
         "note": "章节填充率，仅表示有返回内容的 section 占比，不是内容准确率",
     }
-    return report
+    return synthesize_equity_conclusions(report)
 
 
 def _merge_review_records(previous: Any, current: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
@@ -1528,30 +1640,56 @@ def main() -> None:
     parser.add_argument("--enterprise", required=True, help="企业全称或关键词（关键词将自动模糊补全）")
     parser.add_argument("--keyword-type", default="name", help="主体类型：name/nameId/regNumber/socialCreditCode")
     parser.add_argument("--dry-run", action="store_true", help="不调用真实 MCP，使用样例数据组装报告骨架")
+    parser.add_argument("--depth", type=int, default=2, help="多级股权穿透深度（1–3，默认2）")
+    parser.add_argument("--min-ratio", type=float, default=10.0, help="递归多跳穿透的最低直接持股阈值（%%），默认10")
+    parser.add_argument("--max-penetration-calls", type=int, default=12, help="旧版MCP递归穿透时的额外付费调用上限")
+    parser.add_argument("--probe-top", type=int, default=10, help="跨MCP深挖前N家核心子公司/法人股东的风险与标讯协同（默认10）")
+    parser.add_argument("--no-deep-probe", action="store_true", help="禁用L4跨风险与标讯MCP穿透（仅做本域L3循环/空壳分析）")
+    parser.add_argument("--no-deliverables", action="store_true", help="跳过生成交互穿透图谱HTML与Excel台账")
     parser.add_argument("--output", help="输出 JSON 路径；省略则打印到 stdout")
     parser.add_argument("--report-output", help="同时输出 HTML 报告（.html）与 Markdown 报告（.md）；按扩展名自动判断")
     parser.add_argument("--pdf-output", help="额外输出 PDF 报告（.pdf）；需要 Playwright + Chromium")
     args = parser.parse_args()
 
+    depth = max(1, min(3, args.depth))
     if args.dry_run:
-        payload = build_dry_run_payload(args.enterprise, args.keyword_type)
+        payload = build_dry_run_payload(args.enterprise, args.keyword_type, depth=depth, min_ratio=args.min_ratio)
+        deep_on = not args.no_deep_probe
+        payload.setdefault("data_source", {})["enabled_modules"] = {"deep_probe_enabled": deep_on}
+        if isinstance(payload.get("core_analysis", {}).get("equity_forensics"), dict):
+            payload["core_analysis"]["equity_forensics"]["deep_probe_enabled"] = deep_on
+            if not deep_on:
+                payload["core_analysis"]["equity_forensics"]["contagion_matrix"] = []
+                payload["core_analysis"]["equity_forensics"]["group_bidding_synergy"] = []
     else:
-        payload = build_payload(args.enterprise, args.keyword_type)
+        payload = build_payload(
+            args.enterprise, args.keyword_type,
+            depth=depth, min_ratio=args.min_ratio,
+            max_penetration_calls=max(0, args.max_penetration_calls),
+            enable_penetration=True,
+            deep_probe=not args.no_deep_probe,
+            probe_top=max(0, args.probe_top),
+        )
 
+    payload = synthesize_equity_conclusions(payload)
     payload = prepare_draft(payload)
 
-    if args.output:
-        out = pathlib.Path(args.output).expanduser()
+    out = pathlib.Path(args.output).expanduser() if args.output else None
+    base_out = pathlib.Path(args.report_output).expanduser() if args.report_output else None
+    html_path = (base_out.with_suffix(".html") if base_out.suffix.lower() not in (".html", ".htm") else base_out) if base_out else None
+    deliv_dir = (html_path.parent if html_path else out.parent) if (html_path or out) else None
+    if deliv_dir and not args.no_deliverables:
+        generate_deliverables(payload, deliv_dir)
+
+    if out:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json_dumps(payload, pretty=True), encoding="utf-8")
-        print_json({"ok": True, "json": str(out), "dry_run": args.dry_run})
+        print_json({"ok": True, "json": str(out), "deliverables": payload.get("deliverables", []), "dry_run": args.dry_run})
     else:
         print_json(payload)
 
-    if args.report_output:
-        base_out = pathlib.Path(args.report_output).expanduser()
-        base_out.parent.mkdir(parents=True, exist_ok=True)
-        html_path = base_out.with_suffix(".html") if base_out.suffix.lower() not in (".html", ".htm") else base_out
+    if html_path:
+        html_path.parent.mkdir(parents=True, exist_ok=True)
         md_path = html_path.with_suffix(".md")
         html_path.write_text(render_html(payload), encoding="utf-8")
         md_path.write_text(render_markdown(payload), encoding="utf-8")
@@ -1559,7 +1697,8 @@ def main() -> None:
             pdf_path = pathlib.Path(args.pdf_output).expanduser()
             pdf_path.parent.mkdir(parents=True, exist_ok=True)
             html_to_pdf(render_html(payload), str(pdf_path))
-        print_json({"ok": True, "html": str(html_path), "markdown": str(md_path), "pdf": str(pdf_path) if args.pdf_output else None, "dry_run": args.dry_run})
+        print_json({"ok": True, "html": str(html_path), "markdown": str(md_path), "pdf": str(pdf_path) if args.pdf_output else None,
+                    "deliverables": payload.get("deliverables", []), "dry_run": args.dry_run})
 
 
 if __name__ == "__main__":

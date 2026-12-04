@@ -99,6 +99,16 @@ product_id：`675cea1f0e009a9ea37edaa1`。
 
 ---
 
+### 7. `enterprise_get_actual_controller` — 实际控制人（增量兼容）
+
+用途：查询实际控制人名称、主体类型、累计控制比例及多级控制路径。product_id：`669fa54f750987876317b308`。入参：`matchKeyword`、`keywordType`（默认 `name`）。
+
+### 8. `enterprise_get_four_level_graph` — 企业四级图谱（增量兼容）
+
+用途：单次获取四级向上股东树 `calHolderList` 与向下对外投资树 `calInvestList`。product_id：`66b0a51fce5e524754b85009`。旧版 MCP 缺失时，`compose_report.py` 自动回退至在 `--depth`/`--min-ratio`/`--max-penetration-calls` 预算内对法人股东与被投企业进行多跳递归穿透并防环去重。
+
+---
+
 ## 推荐调用顺序（报告编排）
 
 1. （若仅有关键词）`enterprise_get_keyword_search` → 取 `name` 作为全称。

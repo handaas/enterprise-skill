@@ -1,4 +1,4 @@
 interface:
-  display_name: "企业大数据报告"
-  short_description: "基于 HandaaS 企业大数据 MCP，生成企业工商 / 股东 / 对外投资 / 分支机构 / 主要人员的专业 HTML / Markdown / JSON 报告。"
-  default_prompt: "使用 $enterprise-report 生成「企业名称」的企业大数据报告：自动补全企业全称，调用企业 MCP 工具，产出 HTML + Markdown + JSON 三件套。"
+  display_name: "多级股权穿透"
+  short_description: "基于 HandaaS 企业信息洞察 MCP（兼容四级图谱与实际控制人），产出可缩放折叠双向股权穿透交互图谱 HTML、5-Sheet 穿透台账 Excel 及兼容报告。"
+  default_prompt: "使用 $enterprise-report 对「企业名称」做多级股权穿透：穿透向上股东与向下对外投资链路，产出交互股权穿透图谱 .html 与穿透台账 .xlsx。"

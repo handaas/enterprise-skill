@@ -67,7 +67,7 @@ python scripts/compose_report.py \
   --report-output output/report.html
 ```
 
-打开 `output/report.html` 即可看到完整报告效果。生成含图表的 HTML 需要 Node.js（推荐当前 LTS，无需 npm 包，可用 node --version 检查）；打开已生成的 HTML 不需要 Node / 服务器 / 网络，Markdown 输出也不需要 Node。
+打开 `output/report.html` 即可看到标准报告效果；同时在同目录会自动生成 **双向交互股权穿透图谱《多级股权穿透图谱_<主体>.html》** 与 **5-Sheet《多级股权穿透与关联台账_<主体>.xlsx》**（支持 `--depth 2 --min-ratio 10` 控制穿透深度与比例阈值，传 `--no-deliverables` 可跳过扩展交付件）。生成含图表的 HTML 需要 Node.js（推荐当前 LTS，无需 npm 包，可用 node --version 检查）；打开已生成的 HTML 不需要 Node / 服务器 / 网络，Markdown 输出也不需要 Node。
 
 ## 接入 MCP 服务
 
@@ -149,6 +149,8 @@ python scripts/compose_report.py \
 
 | 文件 | 说明 |
 | --- | --- |
+| `output/多级股权穿透图谱_<主体>.html` | 纯离线双向交互股权穿透 SVG 图谱 + 深度排查风险传导抽屉（零外部 CDN） |
+| `output/多级股权穿透与关联台账_<主体>.xlsx` | 6-Sheet 穿透台账（含第 6 页《集团风险传导与空壳循环排查》，支持 `--probe-top 10` / `--no-deep-probe`） |
 | `output/report.html` | 浏览器直接打开，无需 Node / 服务器 / 网络；图表先显示内嵌静态 SVG，允许 JavaScript 时增强 tooltip / 图例交互 |
 | `output/report.md` | Markdown 格式，适合放入 Wiki / 文档系统 |
 | `output/report.json` | 结构化原始数据，适合二次处理 |
