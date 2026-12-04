@@ -67,7 +67,7 @@ python scripts/compose_report.py \
   --report-output output/report.html
 ```
 
-打开 `output/report.html` 即可看到标准报告效果；同时在同目录会自动生成 **双向交互股权穿透图谱《多级股权穿透图谱_<主体>.html》** 与 **5-Sheet《多级股权穿透与关联台账_<主体>.xlsx》**（支持 `--depth 2 --min-ratio 10` 控制穿透深度与比例阈值，传 `--no-deliverables` 可跳过扩展交付件）。生成含图表的 HTML 需要 Node.js（推荐当前 LTS，无需 npm 包，可用 node --version 检查）；打开已生成的 HTML 不需要 Node / 服务器 / 网络，Markdown 输出也不需要 Node。
+打开 `output/report.html` 即可看到完整报告效果。生成含图表的 HTML 需要 Node.js（推荐当前 LTS，无需 npm 包，可用 node --version 检查）；打开已生成的 HTML 不需要 Node / 服务器 / 网络，Markdown 输出也不需要 Node。
 
 ## 接入 MCP 服务
 
@@ -145,16 +145,18 @@ python scripts/compose_report.py \
   --pdf-output output/report.pdf
 ```
 
-同时产出四个文件：
+同时产出以下文件：
 
 | 文件 | 说明 |
 | --- | --- |
-| `output/多级股权穿透图谱_<主体>.html` | 纯离线双向交互股权穿透 SVG 图谱 + 深度排查风险传导抽屉（零外部 CDN） |
-| `output/多级股权穿透与关联台账_<主体>.xlsx` | 6-Sheet 穿透台账（含第 6 页《集团风险传导与空壳循环排查》，支持 `--probe-top 10` / `--no-deep-probe`） |
 | `output/report.html` | 浏览器直接打开，无需 Node / 服务器 / 网络；图表先显示内嵌静态 SVG，允许 JavaScript 时增强 tooltip / 图例交互 |
 | `output/report.md` | Markdown 格式，适合放入 Wiki / 文档系统 |
 | `output/report.json` | 结构化原始数据，适合二次处理 |
 | `output/report.pdf` | 打印友好版，需安装 Playwright；含图表的生成另需 Node.js |
+| `output/多级股权穿透图谱_<主体>.html` | 离线交互股权穿透图谱，支持向上股东与向下对外投资双向展开查看，浏览器直接打开 |
+| `output/多级股权穿透与关联台账_<主体>.xlsx` | 多工作表股权穿透与关联台账，汇总多层持股路径、实际控制人与关联企业排查明细 |
+
+可选参数：支持 `--depth`、`--min-ratio` 调整穿透深度与比例阈值，`--probe-top N` 或 `--no-deep-probe` 调整关联排查范围；附加 `--no-deliverables` 时仅生成基础报告。
 
 HTML 打开时先显示生成期内嵌的静态 SVG 图表，无需 JavaScript；允许 JavaScript 时再以 ECharts 增强 tooltip、图例等交互，交互失败仍保留静态图表。静态优先渲染不保证会剥离 SVG / 图片或只展示 HTML 源码的平台能显示图表。
 
