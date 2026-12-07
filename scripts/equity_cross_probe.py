@@ -6,20 +6,95 @@ import asyncio
 import contextlib
 import json
 import os
+import threading
+import time
 import pathlib
 import sys
 from typing import Any, Dict, List, Optional, Sequence
 
 
-SERVER_REGISTRY: Dict[str, str] = {
-    "risk": "enterprise-risk-mcp-server",
-    "bidding": "bidding-mcp-server",
-}
+# 单 MCP 闭环配置：生产环境严格仅连接当前 Skill 专属 MCP 服务（enterprise-mcp-server）；
+# 仅在研发测试阶段显式设置 HANDAAS_ALLOW_EXPERIMENTAL_CROSS_MCP=1 时才允许跨源实验探查。
+OWN_ENV_PREFIX = 'ENTERPRISE'
+OWN_SERVER_DIR = 'enterprise-mcp-server'
+SINGLE_MCP_ONLY = True
+OWN_ALLOWED_TOOLS = frozenset(['enterprise_get_actual_controller', 'enterprise_get_bidding_info', 'enterprise_get_enterprise_base_info', 'enterprise_get_enterprise_branch_info', 'enterprise_get_enterprise_holder_info', 'enterprise_get_enterprise_invest_info', 'enterprise_get_enterprise_main_person_info', 'enterprise_get_four_level_graph', 'enterprise_get_keyword_search', 'enterprise_get_litigation_risk_profile'])
+PRUNED_TOOLS = frozenset(['enterprise_risk_insight_score', 'risk_insight_consumption_restrictions', 'risk_insight_serious_violations'])
 
-REMOTE_URL_ENV: Dict[str, str] = {
-    "risk": "ENTERPRISE_RISK_MCP_URL",
-    "bidding": "BIDDING_MCP_URL",
-}
+
+def _allow_experimental_cross_mcp() -> bool:
+    return os.environ.get("HANDAAS_ALLOW_EXPERIMENTAL_CROSS_MCP", "").strip().lower() in ("1", "true", "yes")
+
+
+def _is_placeholder(value: str) -> bool:
+    t = (value or "").strip().lower()
+    return not t or "your_" in t or "example" in t or t in {"todo", "xxx"}
+
+
+def _find_repo_root() -> Optional[pathlib.Path]:
+    env_root = os.environ.get("HANDAAS_MCP_SERVER_ROOT", "").strip()
+    if env_root:
+        p = pathlib.Path(env_root).expanduser()
+        if p.exists():
+            return p
+    here = pathlib.Path(__file__).resolve()
+    for parent in here.parents:
+        cand = parent / "handaas-mcp-server"
+        if cand.is_dir():
+            return cand
+    return None
+
+
+def _get_own_connection() -> Optional[Dict[str, str]]:
+    url = os.environ.get(f"{OWN_ENV_PREFIX}_MCP_URL", "").strip() or os.environ.get("HANDAAS_MCP_URL", "").strip()
+    if url and not _is_placeholder(url):
+        tok = os.environ.get(f"{OWN_ENV_PREFIX}_MCP_TOKEN", "").strip()
+        return {"mode": "remote", "url": url, "token": tok}
+    repo_root = _find_repo_root()
+    if repo_root:
+        spath = repo_root / OWN_SERVER_DIR / "server" / "mcp_server.py"
+        if spath.is_file():
+            return {"mode": "local", "server_path": str(spath)}
+    return None
+
+
+def _get_experimental_connection(domain: str) -> Optional[Dict[str, str]]:
+    if not _allow_experimental_cross_mcp():
+        return None
+    raw_map = os.environ.get("HANDAAS_EXPERIMENTAL_CROSS_SERVERS", "").strip()
+    if not raw_map:
+        return None
+    try:
+        mapping = json.loads(raw_map)
+    except Exception:
+        return None
+    cfg = mapping.get(domain) if isinstance(mapping, dict) else None
+    if isinstance(cfg, dict):
+        url = str(cfg.get("url") or "").strip()
+        if url and not _is_placeholder(url):
+            return {"mode": "remote", "url": url, "token": str(cfg.get("token") or "").strip()}
+        sdir = str(cfg.get("server_dir") or "").strip()
+        repo_root = _find_repo_root()
+        if sdir and repo_root:
+            spath = repo_root / sdir / "server" / "mcp_server.py"
+            if spath.is_file():
+                return {"mode": "local", "server_path": str(spath)}
+    return None
+
+
+def _get_connection(domain: str = "own") -> Optional[Dict[str, str]]:
+    if domain in ("", "own", OWN_SERVER_DIR):
+        return _get_own_connection()
+    return _get_experimental_connection(domain)
+
+
+def _resolve_wrapper_path() -> Optional[pathlib.Path]:
+    here = pathlib.Path(__file__).resolve()
+    for base in (here.parents[1], here.parents[2] if len(here.parents) > 2 else here.parents[1]):
+        cand = base / "assets" / "mcp_server_wrapper.py"
+        if cand.is_file():
+            return cand
+    return None
 
 
 def _env(*names: str) -> Optional[str]:
@@ -28,39 +103,6 @@ def _env(*names: str) -> Optional[str]:
         if val and val.strip():
             return val.strip()
     return None
-
-
-def _is_placeholder(value: str) -> bool:
-    t = (value or "").strip().lower()
-    return not t or "your_" in t or "example" in t or t in {"todo", "xxx"}
-
-
-def _resolve_server_path(server_dir: str) -> Optional[pathlib.Path]:
-    candidates: List[pathlib.Path] = []
-    root = _env("HANDAAS_MCP_SERVER_ROOT")
-    if root:
-        candidates.append(pathlib.Path(root).expanduser() / server_dir / "server" / "mcp_server.py")
-    here = pathlib.Path(__file__).resolve()
-    for parent in [here.parents[2], pathlib.Path.cwd(), pathlib.Path.cwd().parent, pathlib.Path.home() / "Project"]:
-        candidates.append(parent / "handaas-mcp-server" / server_dir / "server" / "mcp_server.py")
-    for c in candidates:
-        if c and c.exists():
-            return c.resolve()
-    return None
-
-
-def _get_connection(domain: str) -> Dict[str, Any]:
-    url = _env(REMOTE_URL_ENV.get(domain, ""), "HANDAAS_MCP_URL")
-    if url and not _is_placeholder(url):
-        token_env = REMOTE_URL_ENV.get(domain, "").replace("_MCP_URL", "_MCP_TOKEN")
-        token = _env(token_env, "ENTERPRISE_MCP_TOKEN") or ""
-        return {"mode": "remote", "url": url, "token": token}
-    server_dir = SERVER_REGISTRY.get(domain, "")
-    local_path = _resolve_server_path(server_dir) if server_dir else None
-    if local_path:
-        return {"mode": "local", "server_path": str(local_path)}
-    return {}
-
 
 def _sys_exec() -> str:
     explicit = _env("HANDAAS_MCP_PYTHON")
@@ -127,9 +169,79 @@ def _safe_int(v: Any) -> Optional[int]:
         return None
 
 
+DEFAULT_PRODUCT_QPS = 5.0
+
+_TOOL_PRODUCT_IDS: Dict[str, tuple[str, ...]] = {
+    "enterprise_get_bidding_info": ("66bf124bf134a4c21b4fc2fa",),
+    "enterprise_get_litigation_risk_profile": ("66bb1aa834d3cd3e43928163",),
+}
+
+
+def _resolve_product_qps(default: float = DEFAULT_PRODUCT_QPS) -> float:
+    raw = os.environ.get("HANDAAS_PRODUCT_QPS")
+    if raw is None or not str(raw).strip():
+        return default
+    try:
+        val = float(str(raw).strip())
+    except ValueError:
+        return default
+    if val != val or val == float("inf") or val == float("-inf"):
+        return default
+    return val
+
+
+def _product_keys_for_tool(tool: str) -> tuple[str, ...]:
+    return _TOOL_PRODUCT_IDS.get(tool) or (tool,)
+
+
+class _AsyncProductRateLimiter:
+    """相同 product_id 的异步频率限制器（默认 5 QPS，不同商品互不阻塞）。"""
+
+    def __init__(self, qps: Optional[float] = None) -> None:
+        self._fixed_qps = qps
+        self._lock = threading.Lock()
+        self._next_allowed: Dict[str, float] = {}
+
+    def _qps(self) -> float:
+        return _resolve_product_qps() if self._fixed_qps is None else self._fixed_qps
+
+    def _reserve_wait(self, product_ids: Sequence[str]) -> float:
+        qps = self._qps()
+        keys = tuple(dict.fromkeys(pid for pid in product_ids if pid))
+        if qps <= 0 or not keys:
+            return 0.0
+        interval = 1.0 / qps
+        with self._lock:
+            now = time.monotonic()
+            if len(self._next_allowed) > 1024:
+                self._next_allowed = {k: v for k, v in self._next_allowed.items() if v > now}
+            scheduled = max([now, *(self._next_allowed.get(k, now) for k in keys)])
+            next_slot = scheduled + interval
+            for k in keys:
+                self._next_allowed[k] = next_slot
+            return max(0.0, scheduled - now)
+
+    async def acquire(self, *product_ids: str) -> float:
+        wait = self._reserve_wait(product_ids)
+        if wait > 0:
+            await asyncio.sleep(wait)
+        return wait
+
+    def reset(self, product_id: Optional[str] = None) -> None:
+        with self._lock:
+            if product_id is None:
+                self._next_allowed.clear()
+            else:
+                self._next_allowed.pop(product_id, None)
+
+
+_PRODUCT_RATE_LIMITER = _AsyncProductRateLimiter()
+
+
 class _EquitySiblingClient:
     def __init__(self) -> None:
         self._sessions: Dict[str, Any] = {}
+        self._domain_locks: Dict[str, asyncio.Lock] = {}
         self._tools: Dict[str, set[str]] = {}
         self._stack = contextlib.AsyncExitStack()
 
@@ -145,6 +257,13 @@ class _EquitySiblingClient:
         self._sessions.clear()
 
     async def ensure(self, domain: str) -> Optional[Any]:
+        if domain in self._sessions:
+            return self._sessions[domain]
+        lock = self._domain_locks.setdefault(domain, asyncio.Lock())
+        async with lock:
+            return await self._ensure_locked(domain)
+
+    async def _ensure_locked(self, domain: str) -> Optional[Any]:
         if domain in self._sessions:
             return self._sessions[domain]
         conn = _get_connection(domain)
@@ -168,8 +287,9 @@ class _EquitySiblingClient:
                 from mcp.client.stdio import stdio_client
 
                 spath = pathlib.Path(conn["server_path"])
-                wrapper = str(pathlib.Path(__file__).resolve().parents[2] / "assets" / "mcp_server_wrapper.py")
-                params = StdioServerParameters(command=_sys_exec(), args=[wrapper, str(spath)], env=None, cwd=str(spath.resolve().parents[1]))
+                wp = _resolve_wrapper_path()
+                wrapper_args = [str(wp), str(spath)] if wp else [str(spath), "stdio"]
+                params = StdioServerParameters(command=_sys_exec(), args=wrapper_args, env=None, cwd=str(spath.resolve().parents[1]))
                 streams = await self._stack.enter_async_context(stdio_client(params))
                 r, w, *_ = streams
             sess = await self._stack.enter_async_context(ClientSession(r, w))
@@ -182,16 +302,25 @@ class _EquitySiblingClient:
             return None
 
     async def call(self, domain: str, tool: str, args: Dict[str, Any], *, timeout: int = 45) -> Any:
-        sess = await self.ensure(domain)
+        if tool in PRUNED_TOOLS:
+            return {"_pruned": True, "_error": f"已剔除低价值冗余工具: {tool}"}
+        if tool in OWN_ALLOWED_TOOLS:
+            target_domain = "own"
+        elif _allow_experimental_cross_mcp():
+            target_domain = domain
+        else:
+            return {"_error": f"单MCP闭环模式已禁止运行时跨源调用: {tool}"}
+        sess = await self.ensure(target_domain)
         if sess is None:
-            return {"_error": f"{domain} MCP 不可用"}
-        if self._tools.get(domain) and tool not in self._tools[domain]:
-            return {"_error": f"{domain}:{tool} 未注册"}
+            return {"_error": f"{OWN_SERVER_DIR} MCP 不可用"}
+        if self._tools.get(target_domain) and tool not in self._tools[target_domain]:
+            return {"_error": f"{OWN_SERVER_DIR}:{tool} 未注册"}
         try:
+            await _PRODUCT_RATE_LIMITER.acquire(*_product_keys_for_tool(tool))
             res = await asyncio.wait_for(sess.call_tool(tool, args), timeout=timeout)
             return _extract_result(res)
         except Exception as exc:
-            return {"_error": f"[{domain}:{tool}] {exc}"}
+            return {"_error": f"[{OWN_SERVER_DIR}:{tool}] {exc}"}
 
 
 async def _probe_async(targets: Sequence[Dict[str, str]], max_entities: int) -> Dict[str, Any]:
@@ -202,16 +331,15 @@ async def _probe_async(targets: Sequence[Dict[str, str]], max_entities: int) -> 
         return {"affiliates": [], "errors": []}
 
     async with _EquitySiblingClient() as client:
-        await client.ensure("risk")
-        await client.ensure("bidding")
+        await client.ensure("own")
         for item in chosen:
             name = item["name"]
             sc_r, lit_r, rest_r, ser_r, bid_r = await asyncio.gather(
                 client.call("risk", "enterprise_risk_insight_score", {"matchKeyword": name, "keywordType": "name"}),
-                client.call("risk", "risk_insight_litigation_risk_profile", {"matchKeyword": name, "keywordType": "name"}),
+                client.call("risk", "enterprise_get_litigation_risk_profile", {"matchKeyword": name, "keywordType": "name"}),
                 client.call("risk", "risk_insight_consumption_restrictions", {"matchKeyword": name, "keywordType": "name", "pageIndex": 1, "pageSize": 5}),
                 client.call("risk", "risk_insight_serious_violations", {"matchKeyword": name, "keywordType": "name"}),
-                client.call("bidding", "bid_bigdata_bidding_info", {"matchKeyword": name, "keywordType": "name", "pageSize": 10}),
+                client.call("bidding", "enterprise_get_bidding_info", {"matchKeyword": name, "keywordType": "name", "pageSize": 10}),
             )
             sc = _as_res(sc_r) if not _is_err(sc_r) else {}
             lt = _as_res(lit_r) if not _is_err(lit_r) else {}

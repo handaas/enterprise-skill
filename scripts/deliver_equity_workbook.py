@@ -265,7 +265,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     ws6 = wb.create_sheet("集团风险传导与空壳循环排查" if deep_on else "股权循环与空壳异常排查")
     ws6.views.sheetView[0].showGridLines = True
     ws6["A1"] = (
-        f"{name} — 集团股权深度穿透排查（循环持股 · 空壳核验 · 跨MCP风险传导 · 同标协同）"
+        f"{name} — 集团股权深度穿透排查（循环持股 · 空壳核验 · 关联风险传导 · 同标协同）"
         if deep_on
         else f"{name} — 集团股权结构排查（循环持股 · 空壳与零实缴核验）"
     )
@@ -278,7 +278,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     ws6["A4"] = "一、穿透取证核心指标"
     ws6["A4"].font = _SEC_FONT
     if deep_on:
-        kpi_headers = ["循环/交叉持股线索", "非存续/异常被投", "零实缴股东", "跨MCP已穿透关联方", "风险传导预警主体", "同甲方投标重合", "备注"]
+        kpi_headers = ["循环/交叉持股线索", "非存续/异常被投", "零实缴股东", "L4已穿透关联方", "风险传导预警主体", "同甲方投标重合", "备注"]
         kpi_row = [
             int(f_kpis.get("cycle_count") or 0),
             int(f_kpis.get("abnormal_or_revoked_subs") or 0),
@@ -342,7 +342,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
 
     if deep_on:
         r6 += 1
-        ws6.cell(row=r6, column=1, value="三、核心关联方跨 MCP 风险传导与集团同标协同矩阵").font = _SEC_FONT
+        ws6.cell(row=r6, column=1, value="三、核心关联方风险传导与集团同标协同矩阵").font = _SEC_FONT
         r6 += 1
         for c, h in enumerate(["关联主体", "股权关系", "持股比例", "经营状态", "上游风险分", "风险等级", "风险暴露标签", "公开标讯数", "重合甲方单位"], 1):
             ws6.cell(row=r6, column=c, value=h)

@@ -277,5 +277,5 @@ def build_equity_forensics(
         "contagion_matrix": contagion_matrix,
         "group_bidding_synergy": group_bidding_synergy,
         "probe_errors": probe_errors,
-        "methodology": "结合 L3 循环持股/空壳非存续筛查与 L4 跨风险及标讯 MCP 对核心子公司/法人股东穿透探测；仅展示客观工商、涉诉与标讯事实。",
+        "methodology": "结合 L3 循环持股/空壳非存续筛查与 L4 司法风控及招采维度对核心子公司/法人股东穿透探测；仅展示客观工商、涉诉与标讯事实。",
     }
