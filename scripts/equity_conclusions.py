@@ -105,7 +105,7 @@ def _pagination_gate(report: Mapping[str, Any]) -> Dict[str, Any]:
 
 def _detail_conf(sample_n: int, gate: Mapping[str, Any], *, is_stats: bool = False, is_l4: bool = False) -> Tuple[str, float]:
     if is_l4:
-        return "高置信(跨源核验)", 1.0
+        return "高置信(多维核验)", 1.0
     if is_stats:
         return "高置信(全量统计)", 0.95
     trunc = gate.get("truncated") or []
@@ -113,7 +113,7 @@ def _detail_conf(sample_n: int, gate: Mapping[str, Any], *, is_stats: bool = Fal
         return f"中置信(样本{sample_n}条)", 0.85
     if trunc and sample_n > 0:
         lbl, f, t = trunc[0]
-        return f"样本观察({f}/{t}条，建议--max-pages 5)", 0.68
+        return f"样本观察({f}/{t}条，可扩样复核)", 0.68
     if sample_n > 0:
         return f"样本观察(样本{sample_n}条)", 0.72
     return "线索观察(待补采)", 0.60
@@ -216,7 +216,7 @@ def _apply_conclusions(
             extra_bits.append(consolidated_limit_note)
         if gate["small_truncated"]:
             lbl, f, t = gate["truncated"][0]
-            gate_txt = f"采样边界提示：{lbl}当前仅采集 {f}/{t} 条，明细级规律标注为「样本观察」，如需全量统计请使用 --max-pages 5 或更高预算。"
+            gate_txt = f"采样边界提示：{lbl}当前仅采集 {f}/{t} 条，明细级规律标注为「样本观察」，如需全量统计可扩大分页采样范围复核。"
             if "采样边界提示" not in str(caliber.get("limit") or ""):
                 extra_bits.append(gate_txt)
         if extra_bits:
@@ -237,11 +237,17 @@ def _extract_findings(report: Mapping[str, Any]) -> List[Dict[str, Any]]:
     if ac.get("name") not in (None, "", "-"):
         conf, cs = _detail_conf(0, gate, is_stats=True)
         p0 = (ac.get("paths") or ["-"])[0]
+        tp = str(ac.get("total_percent") or "-").strip()
+        if tp not in ("", "-", "0%", "0.0%"):
+            ctrl_desc = f"实际控制人为「{ac.get('name')}」（{ac.get('entity_type', '-')}，披露累计控制比例 {tp}）"
+        else:
+            p_cnt = int(ac.get("path_count") or len(ac.get("paths") or []) or 1)
+            ctrl_desc = f"实际控制人为「{ac.get('name')}」（{ac.get('entity_type', '-')}，通过 {p_cnt} 条股权链路间接控制，累计控制比例未单独披露）"
         out.append(_mk(
-            "核心发现", conf, cs, "官方实际控制人穿透",
-            f"实际控制人为「{ac.get('name')}」（{ac.get('entity_type', '-')}，官方披露累计控制比例 {ac.get('total_percent', '-')}）",
+            "核心发现", conf, cs, "实际控制人识别",
+            ctrl_desc,
             f"控制链路：{p0}",
-            "直接采用官方披露控制比例，签约及反洗钱核验须同步穿透至该自然人/国资主体",
+            "签约及反洗钱核验须穿透核实该实际控制人的最终表决权与关联主体",
         ))
 
     up_n, dn_n = int(counts.get("upward_nodes") or 0), int(counts.get("downward_nodes") or 0)
@@ -254,12 +260,28 @@ def _extract_findings(report: Mapping[str, Any]) -> List[Dict[str, Any]]:
             "通过交互穿透图谱聚焦持股 ≥25% 的核心控制层与关键并表子公司，排查表外关联方",
         ))
 
+    p_check = core.get("partner_relation_check") if isinstance(core.get("partner_relation_check"), Mapping) else {}
+    if p_check.get("enabled"):
+        ps = p_check.get("summary") or {}
+        conf, cs = _detail_conf(0, gate, is_l4=True)
+        sev = (
+            "高关注"
+            if (ps.get("same_actual_controller") or ps.get("direct_shareholding_count"))
+            else ("中关注" if (ps.get("common_investment_count") or ps.get("shared_substantial_shareholder_count") or ps.get("cross_executive_count")) else "核心发现")
+        )
+        out.append(_mk(
+            sev, conf, cs, "双主体关联关系核查",
+            str(ps.get("verdict") or "-"),
+            f"对比「{p_check.get('entity_a')}」与「{p_check.get('entity_b')}」实控人、直接股东、对外投资及董监高交叉路径（原值比例展示）",
+            "如涉及联合投标、大额关联交易或担保授信，请逐条复核共同投资标的及实质共同股东的一致行动关系",
+        ))
+
     cycles = list(f.get("cycle_clues") or [])
     shells = list(f.get("shell_and_anomaly_clues") or [])
     if cycles or shells:
         conf, cs = _detail_conf(len(cycles) + len(shells), gate)
         out.append(_mk(
-            "高关注" if cycles else "中关注", conf, cs, "L3循环持股与异常空壳排查",
+            "高关注" if cycles else "中关注", conf, cs, "循环持股与异常空壳排查",
             f"检出循环/交叉持股线索 {len(cycles)} 条、注销/异常空壳线索 {len(shells)} 条",
             f"首要对象：{(cycles[0].get('entity') if cycles else shells[0].get('entity'))}",
             "核查异常及已注销子公司的历史债务清算与未了结担保隔离证明",
@@ -269,7 +291,7 @@ def _extract_findings(report: Mapping[str, Any]) -> List[Dict[str, Any]]:
     if contagion:
         conf, cs = _detail_conf(len(contagion), gate, is_l4=True)
         out.append(_mk(
-            "高关注", conf, cs, "L4集团关联主体风险传导",
+            "高关注", conf, cs, "集团关联主体风险传导",
             f"穿透 {len(f.get('contagion_matrix') or [])} 家核心关联方，发现 {len(contagion)} 家存在司法风险暴露（首项：{contagion[0].get('name')}）",
             f"暴露明细：{contagion[0].get('risk_flags', '-')}",
             "将高风险子公司列入集团并表风控监控名单，排查母公司连带担保敞口",
@@ -279,7 +301,7 @@ def _extract_findings(report: Mapping[str, Any]) -> List[Dict[str, Any]]:
     if synergy:
         conf, cs = _detail_conf(len(synergy), gate, is_l4=True)
         out.append(_mk(
-            "核心发现", conf, cs, "L4集团联合招采商业协同",
+            "核心发现", conf, cs, "集团联合招采商业协同",
             f"识别 {len(synergy)} 家共同甲方被集团内多家主体联合覆盖（首位：{synergy[0].get('buyer')}）",
             f"参与集团成员：{synergy[0].get('group_members', '-')}",
             "围绕同甲方生态评估集团级大客户协同价值与合规关联交易边界",

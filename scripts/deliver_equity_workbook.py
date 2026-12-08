@@ -278,7 +278,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     ws6["A4"] = "一、穿透取证核心指标"
     ws6["A4"].font = _SEC_FONT
     if deep_on:
-        kpi_headers = ["循环/交叉持股线索", "非存续/异常被投", "零实缴股东", "L4已穿透关联方", "风险传导预警主体", "同甲方投标重合", "备注"]
+        kpi_headers = ["循环/交叉持股线索", "非存续/异常被投", "零实缴股东", "已穿透关联方", "风险传导预警主体", "同甲方投标重合", "备注"]
         kpi_row = [
             int(f_kpis.get("cycle_count") or 0),
             int(f_kpis.get("abnormal_or_revoked_subs") or 0),
@@ -295,7 +295,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
             int(f_kpis.get("cycle_count") or 0),
             int(f_kpis.get("abnormal_or_revoked_subs") or 0),
             int(f_kpis.get("zero_paid_holders") or 0),
-            "样例演练" if forensics.get("dry_run") else "本域结构核验（L3）",
+            "样例演练" if forensics.get("dry_run") else "股权结构核验",
         ]
         kpi_widths = {1: 20, 2: 20, 3: 18, 4: 26}
     for c, h in enumerate(kpi_headers, 1):
@@ -386,6 +386,134 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
             _style_grid(ws6, hr_syn, hr_syn + 1, r6 - 1, {1: 30, 2: 16, 3: 38, 4: 44}, wrap_cols={1, 3, 4}, center_cols={2})
 
     ws6.freeze_panes = "B6"
+
+    # Sheet 7 (optional): 双主体关联核查
+    p_check = core.get("partner_relation_check") if isinstance(core.get("partner_relation_check"), Mapping) else {}
+    if p_check.get("enabled"):
+        ws7 = wb.create_sheet("双主体关联核查")
+        ws7.views.sheetView[0].showGridLines = True
+        ent_a = str(p_check.get("entity_a") or name)
+        ent_b = str(p_check.get("entity_b") or "对比主体")
+        ps = p_check.get("summary") or {}
+        pp = p_check.get("partner_profile") or {}
+        ws7["A1"] = f"双主体关联关系核查：{ent_a} vs {ent_b}"
+        ws7["A1"].font = _TITLE_FONT
+        ws7["A2"] = f"{ps.get('verdict', '')} ｜ {p_check.get('ratio_discipline_note', '')}"
+        ws7["A2"].font = _MUTED_FONT
+        ws7.merge_cells("A1:F1")
+        ws7.merge_cells("A2:F2")
+
+        ws7["A4"] = "一、双主体工商概况与实控人对照"
+        ws7["A4"].font = _SEC_FONT
+        for c, h in enumerate(["对照项", f"主体A：{ent_a}", f"主体B：{ent_b}", "比对结论"], 1):
+            ws7.cell(row=5, column=c, value=_safe_excel(h))
+        ac_cmp = p_check.get("actual_controller_compare") or {}
+        cmp_overview = [
+            ("统一社会信用代码", root.get("credit_code", "-"), pp.get("credit_code", "-"), "独立企业主体标识"),
+            ("法定代表人", root.get("legal_rep", "-"), pp.get("legal_rep", "-"), "同为一人" if (root.get("legal_rep") not in (None, "", "-") and root.get("legal_rep") == pp.get("legal_rep")) else "不同"),
+            ("注册资本 / 经营状态", f"{root.get('reg_capital', '-')} / {root.get('oper_status', '-')}", f"{pp.get('reg_capital', '-')} / {pp.get('oper_status', '-')}", "工商登记概况"),
+            ("实际控制人（原值比例）", f"{ac_cmp.get('a_name', '-')}（{ac_cmp.get('a_percent', '-')}）", f"{ac_cmp.get('b_name', '-')}（{ac_cmp.get('b_percent', '-')}）", "共同实控人" if ac_cmp.get("is_same") else "未见共同实控人"),
+        ]
+        r7 = 6
+        for row_vals in cmp_overview:
+            for c, v in enumerate(row_vals, 1):
+                ws7.cell(row=r7, column=c, value=_safe_excel(v))
+            r7 += 1
+        _style_grid(ws7, 5, 6, r7 - 1, {1: 24, 2: 34, 3: 34, 4: 26}, wrap_cols={2, 3, 4}, center_cols={4})
+
+        # Section 2: 五维关联核查汇总
+        r7 += 1
+        ws7.cell(row=r7, column=1, value="二、五维关联路径核查摘要").font = _SEC_FONT
+        r7 += 1
+        for c, h in enumerate(["核查维度", "命中数", "详情摘要", "合规提示"], 1):
+            ws7.cell(row=r7, column=c, value=h)
+        hr_sum = r7
+        r7 += 1
+        for srow in (p_check.get("summary_rows") or []):
+            for c, k in enumerate(["核查维度", "命中数", "详情摘要", "合规提示"], 1):
+                ws7.cell(row=r7, column=c, value=_safe_excel(srow.get(k, "-")))
+            r7 += 1
+        if r7 == hr_sum + 1:
+            ws7.cell(row=r7, column=2, value="暂无核查摘要")
+            r7 += 1
+        _style_grid(ws7, hr_sum, hr_sum + 1, r7 - 1, {1: 22, 2: 16, 3: 48, 4: 34}, wrap_cols={3, 4}, center_cols={2})
+
+        # Section 3: 直接持股明细
+        r7 += 1
+        ws7.cell(row=r7, column=1, value="三、双主体直接持股路径明细").font = _SEC_FONT
+        r7 += 1
+        for c, h in enumerate(["持股方向", "关联性质", "持股/出资比例(原值)", "数据口径来源"], 1):
+            ws7.cell(row=r7, column=c, value=h)
+        hr_dir = r7
+        r7 += 1
+        d_links = list(p_check.get("direct_shareholdings") or [])
+        if d_links:
+            for d in d_links:
+                for c, v in enumerate([d.get("direction"), d.get("relation"), d.get("ratio_verbatim"), d.get("source")], 1):
+                    ws7.cell(row=r7, column=c, value=_safe_excel(v))
+                r7 += 1
+        else:
+            ws7.cell(row=r7, column=2, value="未检出双主体直接互相持股")
+            r7 += 1
+        _style_grid(ws7, hr_dir, hr_dir + 1, r7 - 1, {1: 34, 2: 28, 3: 20, 4: 26}, wrap_cols={1, 2}, center_cols={3})
+
+        # Section 4: 共同股东明细
+        r7 += 1
+        ws7.cell(row=r7, column=1, value="四、共同股东核查明细（保留双方原值持股比例）").font = _SEC_FONT
+        r7 += 1
+        for c, h in enumerate(["共同股东名称", "股东类型", "对主体A持股比例(原值)", "对主体B持股比例(原值)", "性质标注与核查提示"], 1):
+            ws7.cell(row=r7, column=c, value=h)
+        hr_sh = r7
+        r7 += 1
+        s_holders = list(p_check.get("shared_shareholders") or [])
+        if s_holders:
+            for sh in s_holders:
+                for c, v in enumerate([sh.get("shareholder"), sh.get("holder_type"), sh.get("a_ratio"), sh.get("b_ratio"), sh.get("note")], 1):
+                    ws7.cell(row=r7, column=c, value=_safe_excel(v))
+                r7 += 1
+        else:
+            ws7.cell(row=r7, column=2, value="当前股东名册未检出共同股东")
+            r7 += 1
+        _style_grid(ws7, hr_sh, hr_sh + 1, r7 - 1, {1: 34, 2: 16, 3: 20, 4: 20, 5: 38}, wrap_cols={1, 5}, center_cols={2, 3, 4})
+
+        # Section 5: 共同对外投资明细
+        r7 += 1
+        ws7.cell(row=r7, column=1, value="五、共同对外投资 / 合资企业明细（保留双方原值出资比例）").font = _SEC_FONT
+        r7 += 1
+        for c, h in enumerate(["共同被投企业", "经营状态", "注册资本", "主体A出资比例(原值)", "主体B出资比例(原值)", "核查说明"], 1):
+            ws7.cell(row=r7, column=c, value=h)
+        hr_ci = r7
+        r7 += 1
+        c_invs = list(p_check.get("common_investments") or [])
+        if c_invs:
+            for ci in c_invs:
+                for c, v in enumerate([ci.get("investee"), ci.get("status"), ci.get("capital"), ci.get("a_ratio"), ci.get("b_ratio"), ci.get("note")], 1):
+                    ws7.cell(row=r7, column=c, value=_safe_excel(v))
+                r7 += 1
+        else:
+            ws7.cell(row=r7, column=2, value="当前对外投资名册未检出共同投资企业")
+            r7 += 1
+        _style_grid(ws7, hr_ci, hr_ci + 1, r7 - 1, {1: 34, 2: 12, 3: 18, 4: 18, 5: 18, 6: 32}, wrap_cols={1, 6}, center_cols={2, 4, 5}, status_col=2)
+
+        # Section 6: 董监高交叉任职明细
+        r7 += 1
+        ws7.cell(row=r7, column=1, value="六、董监高交叉任职核查明细").font = _SEC_FONT
+        r7 += 1
+        for c, h in enumerate(["姓名", "在主体A职务", "在主体B职务", "核查提示"], 1):
+            ws7.cell(row=r7, column=c, value=h)
+        hr_ex = r7
+        r7 += 1
+        c_execs = list(p_check.get("cross_executives") or [])
+        if c_execs:
+            for ce in c_execs:
+                for c, v in enumerate([ce.get("person"), ce.get("a_position"), ce.get("b_position"), ce.get("note")], 1):
+                    ws7.cell(row=r7, column=c, value=_safe_excel(v))
+                r7 += 1
+        else:
+            ws7.cell(row=r7, column=2, value="当前主要人员名册未检出同名交叉任职")
+            r7 += 1
+        _style_grid(ws7, hr_ex, hr_ex + 1, r7 - 1, {1: 18, 2: 26, 3: 26, 4: 44}, wrap_cols={2, 3, 4}, center_cols={1})
+        ws7.freeze_panes = "A6"
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(output_path)

@@ -1050,7 +1050,394 @@ def build_abstract(subject: Mapping[str, Any], core: Mapping[str, Any], metrics:
 # Dry-run sample
 # --------------------------------------------------------------------------- #
 
-def build_dry_run_payload(raw: str, keyword_type: str, *, depth: int = 2, min_ratio: float = 10.0) -> Dict[str, Any]:
+def _norm_entity_key(val: Any) -> str:
+    s = str(val or "").strip()
+    if not s or s in ("-", "—"):
+        return ""
+    s = s.replace("（", "(").replace("）", ")").replace(" ", "")
+    return s.lower()
+
+
+_PUBLIC_NOMINEE_KWS = (
+    "香港中央结算", "中央结算", "HKSCC", "中国证券金融", "中央汇金", "全国社保基金", "基本养老保险基金",
+    "中国工商银行", "中国建设银行", "中国农业银行", "中国银行", "招商银行",
+    "证券投资基金", "指数型", "交易型开放式", "ETF", "集合资金信托",
+)
+
+_NON_NAMED_CONTROLLER_TOKENS = (
+    "-", "—", "无", "无实际控制人", "暂无", "股股东", "A股股东", "H股股东",
+    "社会公众股", "社会公众股东", "流通股股东", "其他股东", "公众股东",
+)
+
+
+def _is_public_nominee(name: str) -> bool:
+    u = str(name or "").upper()
+    return any(k.upper() in u for k in _PUBLIC_NOMINEE_KWS)
+
+
+def _extract_holder_ratio_map(holder_raw: Any) -> Dict[str, Dict[str, str]]:
+    """Map normalized shareholder name -> {name, ratio, type, source} preserving verbatim ratios."""
+    out: Dict[str, Dict[str, str]] = {}
+    if not isinstance(holder_raw, Mapping) or holder_raw.get("_error") or holder_raw.get("error"):
+        return out
+    for list_key, src_label in (("holderList", "工商登记股东"), ("stockHolderList", "证券持有人")):
+        rows = holder_raw.get(list_key)
+        if not isinstance(rows, list):
+            continue
+        for item in rows:
+            if not isinstance(item, Mapping):
+                continue
+            nm = _text(item.get("name") or item.get("holderName"))
+            if not nm or nm == "-" or "其他" in nm:
+                continue
+            nk = _norm_entity_key(nm)
+            if not nk:
+                continue
+            ratio_raw = item.get("ratio") if item.get("ratio") is not None else item.get("shareHoldingRatio")
+            ratio_disp = format_source_ratio(ratio_raw)
+            if nk not in out or (out[nk]["ratio"] == "-" and ratio_disp != "-"):
+                out[nk] = {
+                    "name": nm,
+                    "ratio": ratio_disp,
+                    "type": _text(item.get("holderType") or item.get("entityType")) or "-",
+                    "source": src_label,
+                }
+    return out
+
+
+def _extract_invest_ratio_map(invest_raw: Any) -> Dict[str, Dict[str, str]]:
+    """Map normalized investee name -> {name, ratio, capital, status} preserving verbatim ratios."""
+    out: Dict[str, Dict[str, str]] = {}
+    if not isinstance(invest_raw, Mapping) or invest_raw.get("_error") or invest_raw.get("error"):
+        return out
+    rows = invest_raw.get("resultList") or invest_raw.get("list") or []
+    if not isinstance(rows, list):
+        return out
+    for item in rows:
+        if not isinstance(item, Mapping):
+            continue
+        nm = _text(item.get("name") or item.get("entName") or item.get("investName"))
+        if not nm or nm == "-":
+            continue
+        nk = _norm_entity_key(nm)
+        if not nk:
+            continue
+        ratio_disp = format_source_ratio(item.get("ratio") if item.get("ratio") is not None else item.get("investRatio"))
+        out[nk] = {
+            "name": nm,
+            "ratio": ratio_disp,
+            "capital": _parse_reg_capital(item.get("regCapital")),
+            "status": _text(item.get("operStatus")) or "-",
+        }
+    return out
+
+
+def _extract_person_map(person_raw: Any, base_raw: Any) -> Dict[str, Dict[str, str]]:
+    """Map person name -> {name, positions} from main_person_info + legal rep."""
+    out: Dict[str, List[str]] = {}
+    if isinstance(base_raw, Mapping) and not base_raw.get("_error"):
+        lrep = _text(base_raw.get("legalRepresentative") or base_raw.get("legalPersonName"))
+        if lrep and lrep != "-":
+            out.setdefault(lrep, []).append("法定代表人")
+    rows = []
+    if isinstance(person_raw, Mapping) and not person_raw.get("_error"):
+        rows = person_raw.get("resultList") or person_raw.get("list") or []
+    elif isinstance(person_raw, list):
+        rows = person_raw
+    for item in rows:
+        if not isinstance(item, Mapping):
+            continue
+        nm = _text(item.get("name") or item.get("personName"))
+        if not nm or nm == "-":
+            continue
+        pos = _text(item.get("position") or item.get("jobTitle") or item.get("post")) or "主要人员"
+        if pos not in out.setdefault(nm, []):
+            out[nm].append(pos)
+    return {k: {"name": k, "positions": "、".join(v)} for k, v in out.items()}
+
+
+def build_partner_relation_check(
+    entity_a: str,
+    *,
+    base_a: Any,
+    holder_a: Any,
+    invest_a: Any,
+    person_a: Any,
+    ac_a: Mapping[str, Any],
+    partner_raw: str,
+    dry_run: bool = False,
+) -> tuple[Dict[str, Any], List[Dict[str, Any]]]:
+    """Two-entity hidden relationship check using enterprise-mcp-server's own tools ONLY (zero fabricated ratios)."""
+    from equity_penetration import _extract_actual_controller
+
+    hyg_audits: List[Dict[str, Any]] = []
+    if dry_run:
+        p_name = partner_raw.strip() or "对比合作企业（样例）"
+        return {
+            "enabled": True,
+            "dry_run": True,
+            "entity_a": entity_a,
+            "entity_b": p_name,
+            "partner_profile": {
+                "enterprise": p_name,
+                "credit_code": "-",
+                "legal_rep": "-",
+                "reg_capital": "-",
+                "oper_status": "存续（演练样例）",
+                "actual_controller": "-",
+                "actual_controller_percent": "-",
+                "holder_count": 0,
+                "invest_count": 0,
+                "person_count": 0,
+            },
+            "actual_controller_compare": {
+                "a_name": str(ac_a.get("name") or "-"),
+                "a_percent": str(ac_a.get("total_percent") or "-"),
+                "b_name": "-",
+                "b_percent": "-",
+                "is_same": False,
+                "note": "演练样例模式未调用实时对比企业数据。",
+            },
+            "direct_shareholdings": [],
+            "shared_shareholders": [],
+            "common_investments": [],
+            "cross_executives": [],
+            "summary": {
+                "has_any_link": False,
+                "same_actual_controller": False,
+                "direct_shareholding_count": 0,
+                "shared_shareholder_count": 0,
+                "shared_substantial_shareholder_count": 0,
+                "common_investment_count": 0,
+                "cross_executive_count": 0,
+                "verdict": f"【样例演练】已完成「{entity_a}」与「{p_name}」双主体核查骨架校验。",
+            },
+            "summary_rows": [
+                {"核查维度": "共同实际控制人", "命中数": "0", "详情摘要": "演练样例模式", "合规提示": "实采时核对双方官方实际控制人接口"},
+            ],
+            "ratio_discipline_note": "所有持股及出资比例严格保留接口原值精度，不手工相乘或倒算间接持股比例。",
+        }, hyg_audits
+
+    p_resolved = resolve_enterprise_name(partner_raw)
+    partner_name = p_resolved.get("enterprise") or partner_raw.strip()
+    p_base = _safe_call(T_BASE, {"keyword": partner_name})
+    p_holder = _safe_call(T_HOLDER, {"keyword": partner_name})
+    p_invest = _safe_call(T_INVEST, {"keyword": partner_name})
+    p_person = _safe_call(T_PERSON, {"keyword": partner_name})
+    p_ac_raw = None
+    if T_ACTUAL_CTRL in _available_tool_names():
+        p_ac_raw = _safe_call(T_ACTUAL_CTRL, {"matchKeyword": partner_name, "keywordType": "name"})
+
+    p_holder, ph_aud = clean_records_payload(p_holder, dataset=f"对比主体股东({partner_name})", key_fields=("name", "holderName", "holderType"))
+    p_invest, pi_aud = clean_records_payload(p_invest, dataset=f"对比主体对外投资({partner_name})", key_fields=("name", "entName", "investName"))
+    p_person, pp_aud = clean_records_payload(p_person, dataset=f"对比主体主要人员({partner_name})", key_fields=("name", "position", "jobTitle"))
+    hyg_audits.extend([ph_aud, pi_aud, pp_aud])
+
+    ac_b = _extract_actual_controller(p_ac_raw, root_name=partner_name)
+    a_key = _norm_entity_key(entity_a)
+    b_key = _norm_entity_key(partner_name)
+
+    h_map_a = _extract_holder_ratio_map(holder_a)
+    h_map_b = _extract_holder_ratio_map(p_holder)
+    i_map_a = _extract_invest_ratio_map(invest_a)
+    i_map_b = _extract_invest_ratio_map(p_invest)
+    p_map_a = _extract_person_map(person_a, base_a)
+    p_map_b = _extract_person_map(p_person, p_base)
+
+    # 1. Shared actual controller
+    ac_a_name = str(ac_a.get("name") or "-").strip()
+    ac_b_name = str(ac_b.get("name") or "-").strip()
+    ac_a_pct = str(ac_a.get("total_percent") or "-").strip()
+    ac_b_pct = str(ac_b.get("total_percent") or "-").strip()
+    valid_ac_a = bool(ac_a_name and ac_a_name not in _NON_NAMED_CONTROLLER_TOKENS and not ac_a_name.endswith("股股东"))
+    valid_ac_b = bool(ac_b_name and ac_b_name not in _NON_NAMED_CONTROLLER_TOKENS and not ac_b_name.endswith("股股东"))
+    ac_a_disp = f"「{ac_a_name}」（{ac_a_pct}）" if valid_ac_a else (f"未披露明确单一实控人（原返回聚合项：{ac_a_name} {ac_a_pct}）" if ac_a_name not in ("", "-") else "未披露明确实际控制人")
+    ac_b_disp = f"「{ac_b_name}」（{ac_b_pct}）" if valid_ac_b else (f"未披露明确单一实控人（原返回聚合项：{ac_b_name} {ac_b_pct}）" if ac_b_name not in ("", "-") else "未披露明确实际控制人")
+    same_ac = bool(valid_ac_a and valid_ac_b and _norm_entity_key(ac_a_name) == _norm_entity_key(ac_b_name))
+    ac_note = (
+        f"双方实际控制人同为「{ac_a_name}」（对主体A：{ac_a_pct}；对主体B：{ac_b_pct}），构成同一控制下关联方。"
+        if same_ac
+        else f"主体A：{ac_a_disp}；主体B：{ac_b_disp}；未见同一实际控制人。"
+    )
+
+    # 2. Direct shareholding between A and B
+    direct_links: List[Dict[str, str]] = []
+    if b_key and b_key in h_map_a:
+        direct_links.append({
+            "direction": f"{partner_name} → {entity_a}",
+            "relation": "对比主体直接持有主查询企业股份",
+            "ratio_verbatim": h_map_a[b_key]["ratio"],
+            "source": f"主体A{h_map_a[b_key]['source']}",
+        })
+    if a_key and a_key in i_map_b and not any(d["direction"] == f"{partner_name} → {entity_a}" for d in direct_links):
+        direct_links.append({
+            "direction": f"{partner_name} → {entity_a}",
+            "relation": "对比主体对外投资包含主查询企业",
+            "ratio_verbatim": i_map_b[a_key]["ratio"],
+            "source": "对比主体对外投资明细",
+        })
+    if a_key and a_key in h_map_b:
+        direct_links.append({
+            "direction": f"{entity_a} → {partner_name}",
+            "relation": "主查询企业直接持有对比主体股份",
+            "ratio_verbatim": h_map_b[a_key]["ratio"],
+            "source": f"对比主体{h_map_b[a_key]['source']}",
+        })
+    if b_key and b_key in i_map_a and not any(d["direction"] == f"{entity_a} → {partner_name}" for d in direct_links):
+        direct_links.append({
+            "direction": f"{entity_a} → {partner_name}",
+            "relation": "主查询企业对外投资包含对比主体",
+            "ratio_verbatim": i_map_a[b_key]["ratio"],
+            "source": "主体A对外投资明细",
+        })
+
+    # 3. Shared shareholders (separate public nominees/depositories from corporate/individual holders)
+    shared_holders: List[Dict[str, Any]] = []
+    for k in sorted(set(h_map_a) & set(h_map_b)):
+        ha, hb = h_map_a[k], h_map_b[k]
+        nominee = _is_public_nominee(ha["name"])
+        shared_holders.append({
+            "shareholder": ha["name"],
+            "holder_type": ha["type"],
+            "a_ratio": ha["ratio"],
+            "b_ratio": hb["ratio"],
+            "is_public_nominee": nominee,
+            "note": "公共证券托管/公募席位，不代表同一控制关系" if nominee else "共同股东（需核验是否存在一致行动或关联控制）",
+        })
+    shared_holders.sort(key=lambda x: (1 if x["is_public_nominee"] else 0, x["shareholder"]))
+    subst_shared_cnt = sum(1 for x in shared_holders if not x["is_public_nominee"])
+
+    # 4. Common outbound investments (joint ventures / co-invested entities)
+    common_invests: List[Dict[str, str]] = []
+    for k in sorted(set(i_map_a) & set(i_map_b)):
+        ia, ib = i_map_a[k], i_map_b[k]
+        common_invests.append({
+            "investee": ia["name"],
+            "status": ia["status"] if ia["status"] != "-" else ib["status"],
+            "capital": ia["capital"] if ia["capital"] != "-" else ib["capital"],
+            "a_ratio": ia["ratio"],
+            "b_ratio": ib["ratio"],
+            "note": "双方共同对外投资企业（合资/产业基金/共同参股标的）",
+        })
+
+    # 5. Cross-appointed executives / directors
+    cross_execs: List[Dict[str, str]] = []
+    for nm in sorted(set(p_map_a) & set(p_map_b)):
+        cross_execs.append({
+            "person": nm,
+            "a_position": p_map_a[nm]["positions"],
+            "b_position": p_map_b[nm]["positions"],
+            "note": "自然人同名交叉任职线索（需结合公开简历/身份证件复核是否为同一人）",
+        })
+
+    has_subst_link = bool(same_ac or direct_links or subst_shared_cnt > 0 or common_invests or cross_execs)
+    has_any_link = bool(has_subst_link or shared_holders)
+    hit_parts: List[str] = []
+    if same_ac:
+        hit_parts.append(f"共同实控人「{ac_a_name}」")
+    if direct_links:
+        hit_parts.append(f"直接持股 {len(direct_links)} 条")
+    if shared_holders:
+        hit_parts.append(f"共同股东 {len(shared_holders)} 名（其中非公共托管席位 {subst_shared_cnt} 名）")
+    if common_invests:
+        hit_parts.append(f"共同对外投资企业 {len(common_invests)} 家")
+    if cross_execs:
+        hit_parts.append(f"董监高同名交叉 {len(cross_execs)} 名")
+    verdict = (
+        f"「{entity_a}」与「{partner_name}」检出关联线索：{'、'.join(hit_parts)}。"
+        if hit_parts
+        else f"「{entity_a}」与「{partner_name}」在当前直接股东、对外投资、实际控制人及董监高口径下未见直接交叉关联。"
+    )
+
+    pb_rec = p_base if isinstance(p_base, Mapping) and not p_base.get("_error") else {}
+    partner_profile = {
+        "enterprise": partner_name,
+        "credit_code": _text(pb_rec.get("socialCreditCode") or pb_rec.get("creditCode")) or "-",
+        "legal_rep": _text(pb_rec.get("legalRepresentative") or pb_rec.get("legalPersonName")) or "-",
+        "reg_capital": _parse_reg_capital(pb_rec.get("regCapital")),
+        "oper_status": _text(pb_rec.get("operStatus")) or "-",
+        "actual_controller": ac_b_name,
+        "actual_controller_percent": ac_b_pct,
+        "holder_count": len(h_map_b),
+        "invest_count": len(i_map_b),
+        "person_count": len(p_map_b),
+    }
+
+    summary_rows = [
+        {
+            "核查维度": "共同实际控制人",
+            "命中数": "是" if same_ac else "否",
+            "详情摘要": ac_note,
+            "合规提示": "同一控制下关联方须按关联交易规则穿透审批" if same_ac else "两主体未见同一实际控制人",
+        },
+        {
+            "核查维度": "双主体直接持股",
+            "命中数": str(len(direct_links)),
+            "详情摘要": "；".join(f"{d['direction']}（{d['ratio_verbatim']}）" for d in direct_links[:4]) or "未检出直接互相持股",
+            "合规提示": "存在直接资本纽带，须核查表决权与合并范围" if direct_links else "无直接交叉持股",
+        },
+        {
+            "核查维度": "共同股东",
+            "命中数": f"{len(shared_holders)}（实质 {subst_shared_cnt}）",
+            "详情摘要": "；".join(f"{s['shareholder']}（A:{s['a_ratio']} / B:{s['b_ratio']}）" for s in shared_holders[:4]) or "未检出共同股东",
+            "合规提示": "已区分公共证券托管席位与实质共同股东" if shared_holders else "当前股东名册无交集",
+        },
+        {
+            "核查维度": "共同对外投资企业",
+            "命中数": str(len(common_invests)),
+            "详情摘要": "；".join(f"{c['investee']}（A:{c['a_ratio']} / B:{c['b_ratio']}）" for c in common_invests[:4]) or "未检出共同对外投资企业",
+            "合规提示": "存在合资/联合产业投资标的，关注生态协同与利益冲突边界" if common_invests else "对外投资清单无交集",
+        },
+        {
+            "核查维度": "董监高交叉任职",
+            "命中数": str(len(cross_execs)),
+            "详情摘要": "；".join(f"{e['person']}（A:{e['a_position']} / B:{e['b_position']}）" for e in cross_execs[:4]) or "未检出董监高同名交叉",
+            "合规提示": "同名自然人须结合公告履历核实是否为同一人" if cross_execs else "主要人员名册无交集",
+        },
+    ]
+
+    return {
+        "enabled": True,
+        "dry_run": False,
+        "entity_a": entity_a,
+        "entity_b": partner_name,
+        "partner_profile": partner_profile,
+        "actual_controller_compare": {
+            "a_name": ac_a_name,
+            "a_percent": ac_a_pct,
+            "b_name": ac_b_name,
+            "b_percent": ac_b_pct,
+            "is_same": same_ac,
+            "note": ac_note,
+        },
+        "direct_shareholdings": direct_links,
+        "shared_shareholders": shared_holders,
+        "common_investments": common_invests,
+        "cross_executives": cross_execs,
+        "summary": {
+            "has_any_link": has_any_link,
+            "has_substantial_link": has_subst_link,
+            "same_actual_controller": same_ac,
+            "direct_shareholding_count": len(direct_links),
+            "shared_shareholder_count": len(shared_holders),
+            "shared_substantial_shareholder_count": subst_shared_cnt,
+            "common_investment_count": len(common_invests),
+            "cross_executive_count": len(cross_execs),
+            "verdict": verdict,
+        },
+        "summary_rows": summary_rows,
+        "ratio_discipline_note": "所有持股及出资比例严格保留接口原值精度，不手工相乘或倒算间接持股比例。",
+    }, hyg_audits
+
+
+def build_dry_run_payload(
+    raw: str,
+    keyword_type: str,
+    *,
+    depth: int = 2,
+    min_ratio: float = 10.0,
+    partner: Optional[str] = None,
+) -> Dict[str, Any]:
     try:
         sample = load_json_file(SAMPLE_PATH)
     except Exception:
@@ -1059,15 +1446,28 @@ def build_dry_run_payload(raw: str, keyword_type: str, *, depth: int = 2, min_ra
     subject = sample.get("subject") or {"enterprise": raw, "matchKeyword": raw, "keywordType": keyword_type, "match_raw": raw}
     subject = {**subject, "enterprise": raw or subject.get("enterprise"), "matchKeyword": raw or subject.get("matchKeyword"),
                "match_raw": raw, "keywordType": keyword_type}
+    if partner:
+        subject["partner"] = partner.strip()
     core = copy.deepcopy(sample.get("core_analysis") or {})
     metrics = sample.get("metrics") or []
     report = _assemble(subject, core, metrics, dry_run=True)
-    report["core_analysis"]["equity_penetration"] = build_equity_penetration(
+    pen = build_equity_penetration(
         report["subject"], report["core_analysis"], depth=depth, min_ratio=min_ratio, dry_run=True
     )
+    report["core_analysis"]["equity_penetration"] = pen
     report["core_analysis"]["equity_forensics"] = build_equity_forensics(
-        report["core_analysis"]["equity_penetration"], report["core_analysis"], dry_run=True
+        pen, report["core_analysis"], dry_run=True
     )
+    if partner:
+        p_check, _ = build_partner_relation_check(
+            str(subject.get("enterprise") or raw),
+            base_a={}, holder_a={}, invest_a={}, person_a={},
+            ac_a=pen.get("actual_controller") or {},
+            partner_raw=partner,
+            dry_run=True,
+        )
+        report["core_analysis"]["partner_relation_check"] = p_check
+        report["core_analysis"]["partner_relation_rows"] = p_check.get("summary_rows") or []
     return synthesize_equity_conclusions(report)
 
 
@@ -1173,6 +1573,7 @@ def build_payload(
     enable_penetration: bool = False,
     deep_probe: bool = False,
     probe_top: int = 10,
+    partner: Optional[str] = None,
 ) -> Dict[str, Any]:
     resolved = resolve_enterprise_name(raw)
     if (resolved.get("fuzzy_total") or 0) > 1:
@@ -1192,26 +1593,29 @@ def build_payload(
     invest, i_audit = clean_records_payload(invest, dataset="对外投资", key_fields=("name", "entName", "investName"))
     branch, b_audit = clean_records_payload(branch, dataset="分支机构", key_fields=("name", "branchName"))
     person, p_audit = clean_records_payload(person, dataset="主要人员", key_fields=("name", "position", "jobTitle"))
-    data_hygiene = summarize_hygiene([h_audit, i_audit, b_audit, p_audit])
+    hygiene_audits = [h_audit, i_audit, b_audit, p_audit]
 
     four_level_graph = None
     actual_controller = None
     recursive_result = None
-    if enable_penetration:
+    if enable_penetration or partner:
         avail = _available_tool_names()
         if T_ACTUAL_CTRL in avail:
             actual_controller = _safe_call(T_ACTUAL_CTRL, {"matchKeyword": enterprise, "keywordType": "name"})
-        if T_FOUR_LEVEL in avail:
-            four_level_graph = _safe_call(T_FOUR_LEVEL, {"matchKeyword": enterprise, "keywordType": "name"})
-        elif depth > 1 and max_penetration_calls > 0:
-            def _fetch(kind: str, ent: str) -> Any:
-                return _safe_call(T_HOLDER if kind == "holder" else T_INVEST, {"keyword": ent})
-            recursive_result = collect_recursive_trees(
-                enterprise, holder, invest, _fetch,
-                depth=depth, min_ratio=min_ratio, max_calls=max_penetration_calls,
-            )
+        if enable_penetration:
+            if T_FOUR_LEVEL in avail:
+                four_level_graph = _safe_call(T_FOUR_LEVEL, {"matchKeyword": enterprise, "keywordType": "name"})
+            elif depth > 1 and max_penetration_calls > 0:
+                def _fetch(kind: str, ent: str) -> Any:
+                    return _safe_call(T_HOLDER if kind == "holder" else T_INVEST, {"keyword": ent})
+                recursive_result = collect_recursive_trees(
+                    enterprise, holder, invest, _fetch,
+                    depth=depth, min_ratio=min_ratio, max_calls=max_penetration_calls,
+                )
 
     subject = build_subject(raw, resolved, keyword_type)
+    if partner:
+        subject["partner"] = partner.strip()
     core = build_core_analysis(base, holder, invest, branch, person)
     metrics = build_metrics(base, holder, invest, branch, person)
     report = _assemble(
@@ -1232,6 +1636,40 @@ def build_payload(
         dry_run=False,
     )
     report["core_analysis"]["equity_penetration"] = pen
+
+    if partner and partner.strip():
+        p_check, p_auds = build_partner_relation_check(
+            enterprise,
+            base_a=base,
+            holder_a=holder,
+            invest_a=invest,
+            person_a=person,
+            ac_a=pen.get("actual_controller") or {},
+            partner_raw=partner.strip(),
+            dry_run=False,
+        )
+        hygiene_audits.extend(p_auds)
+        report["core_analysis"]["partner_relation_check"] = p_check
+        report["core_analysis"]["partner_relation_rows"] = p_check.get("summary_rows") or []
+        report["core_analysis"].setdefault("sections", []).append({
+            "key": "partner_relation_rows",
+            "title": "双主体关联关系核查",
+            "kind": "table",
+            "note": f"对比主体：{p_check.get('entity_b')}；{p_check.get('ratio_discipline_note')}",
+            "columns": [("核查维度", "核查维度"), ("命中数", "命中数"), ("详情摘要", "详情摘要"), ("合规提示", "合规提示")],
+        })
+        ps = p_check.get("summary") or {}
+        report["metrics"].append({
+            "label": "双主体关联核查",
+            "value": (
+                f"共同投资 {ps.get('common_investment_count', 0)} / 共同股东 {ps.get('shared_shareholder_count', 0)}"
+                if (ps.get("common_investment_count") or ps.get("shared_shareholder_count"))
+                else ("同实控人" if ps.get("same_actual_controller") else ("直接持股" if ps.get("direct_shareholding_count") else "未见直接交叉"))
+            ),
+            "hint": f"对比主体：{p_check.get('entity_b')}（严格保留原值比例，不倒算间接比例）",
+        })
+
+    data_hygiene = summarize_hygiene(hygiene_audits)
     probe_res: Optional[Dict[str, Any]] = None
     if deep_probe and probe_top > 0:
         targets = select_affiliate_targets(pen, max_entities=probe_top)
@@ -1242,7 +1680,10 @@ def build_payload(
     )
     forensics["deep_probe_enabled"] = bool(deep_probe)
     report["core_analysis"]["equity_forensics"] = forensics
-    report.setdefault("data_source", {})["enabled_modules"] = {"deep_probe_enabled": bool(deep_probe)}
+    report.setdefault("data_source", {})["enabled_modules"] = {
+        "deep_probe_enabled": bool(deep_probe),
+        "partner_check_enabled": bool(partner and partner.strip()),
+    }
     report["data_source"]["data_hygiene"] = data_hygiene
     return synthesize_equity_conclusions(report)
 
@@ -1648,13 +2089,14 @@ def apply_content_review(report: Mapping[str, Any], source_evidence: Optional[An
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compose an enterprise big-data report via the enterprise MCP.")
     parser.add_argument("--enterprise", required=True, help="企业全称或关键词（关键词将自动模糊补全）")
+    parser.add_argument("--partner", default=None, help="可选对比企业全称，启用双主体隐性关联关系路径核查（共同实控人/共同股东/共同对外投资/直接持股/董监高交叉）")
     parser.add_argument("--keyword-type", default="name", help="主体类型：name/nameId/regNumber/socialCreditCode")
-    parser.add_argument("--dry-run", action="store_true", help="不调用真实 MCP，使用样例数据组装报告骨架")
+    parser.add_argument("--dry-run", action="store_true", help="不调用真实数据服务，使用样例数据组装报告骨架")
     parser.add_argument("--depth", type=int, default=2, help="多级股权穿透深度（1–3，默认2）")
     parser.add_argument("--min-ratio", type=float, default=10.0, help="递归多跳穿透的最低直接持股阈值（%%），默认10")
-    parser.add_argument("--max-penetration-calls", type=int, default=12, help="旧版MCP递归穿透时的额外付费调用上限")
-    parser.add_argument("--probe-top", type=int, default=10, help="跨MCP深挖前N家核心子公司/法人股东的风险与标讯协同（默认10）")
-    parser.add_argument("--no-deep-probe", action="store_true", help="禁用L4跨风险与标讯MCP穿透（仅做本域L3循环/空壳分析）")
+    parser.add_argument("--max-penetration-calls", type=int, default=12, help="递归穿透时的额外调用上限")
+    parser.add_argument("--probe-top", type=int, default=10, help="深挖前N家核心子公司/法人股东的风险与标讯协同（默认10）")
+    parser.add_argument("--no-deep-probe", action="store_true", help="禁用核心关联方风险与标讯协同穿透")
     parser.add_argument("--no-deliverables", action="store_true", help="跳过生成交互穿透图谱HTML与Excel台账")
     parser.add_argument("--output", help="输出 JSON 路径；省略则打印到 stdout")
     parser.add_argument("--report-output", help="同时输出 HTML 报告（.html）与 Markdown 报告（.md）；按扩展名自动判断")
@@ -1663,9 +2105,14 @@ def main() -> None:
 
     depth = max(1, min(3, args.depth))
     if args.dry_run:
-        payload = build_dry_run_payload(args.enterprise, args.keyword_type, depth=depth, min_ratio=args.min_ratio)
+        payload = build_dry_run_payload(
+            args.enterprise, args.keyword_type, depth=depth, min_ratio=args.min_ratio, partner=args.partner
+        )
         deep_on = not args.no_deep_probe
-        payload.setdefault("data_source", {})["enabled_modules"] = {"deep_probe_enabled": deep_on}
+        payload.setdefault("data_source", {})["enabled_modules"] = {
+            "deep_probe_enabled": deep_on,
+            "partner_check_enabled": bool(args.partner),
+        }
         if isinstance(payload.get("core_analysis", {}).get("equity_forensics"), dict):
             payload["core_analysis"]["equity_forensics"]["deep_probe_enabled"] = deep_on
             if not deep_on:
@@ -1679,6 +2126,7 @@ def main() -> None:
             enable_penetration=True,
             deep_probe=not args.no_deep_probe,
             probe_top=max(0, args.probe_top),
+            partner=args.partner,
         )
 
     payload = synthesize_equity_conclusions(payload)

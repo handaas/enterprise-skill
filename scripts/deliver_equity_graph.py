@@ -147,7 +147,38 @@ def render_equity_graph_html(report: Mapping[str, Any]) -> str:
         f'<div class="kv"><span>风险传导预警 / 同标甲方</span><strong>{f_kpis.get("contagion_alerts", 0)} / {f_kpis.get("shared_bid_buyers", 0)}</strong></div>'
         if deep_on else ""
     )
-    f_card_title = "深度排查与风险传导（L3+L4）" if deep_on else "股权结构排查（L3）"
+    f_card_title = "深度排查与风险传导" if deep_on else "股权结构排查"
+
+    p_check = core.get("partner_relation_check") if isinstance(core.get("partner_relation_check"), Mapping) else {}
+    partner_card_html = ""
+    if p_check.get("enabled"):
+        ps = p_check.get("summary") or {}
+        ac_cmp = p_check.get("actual_controller_compare") or {}
+        d_links = list(p_check.get("direct_shareholdings") or [])
+        s_holders = list(p_check.get("shared_shareholders") or [])
+        c_invs = list(p_check.get("common_investments") or [])
+        c_execs = list(p_check.get("cross_executives") or [])
+        p_details: List[str] = []
+        p_details.append(f'<div class="path-item" style="border-left:3px solid {"#ef4444" if ps.get("same_actual_controller") else "#38bdf8"};"><strong>实际控制人对照</strong><br><span style="color:var(--muted);">{_esc(ac_cmp.get("note", "-"))}</span></div>')
+        for d in d_links[:4]:
+            p_details.append(f'<div class="path-item" style="border-left:3px solid #ef4444;"><strong>直接持股 · {_esc(d.get("direction"))}</strong>（{_esc(d.get("ratio_verbatim"))}）<br><span style="color:var(--muted);">{_esc(d.get("relation"))}</span></div>')
+        for sh in s_holders[:5]:
+            p_details.append(f'<div class="path-item" style="border-left:3px solid {"#94a3b8" if sh.get("is_public_nominee") else "#f59e0b"};"><strong>共同股东 · {_esc(sh.get("shareholder"))}</strong><br><span style="color:var(--muted);">主体A：{_esc(sh.get("a_ratio"))} ｜ 主体B：{_esc(sh.get("b_ratio"))} ｜ {_esc(sh.get("note"))}</span></div>')
+        for ci in c_invs[:6]:
+            p_details.append(f'<div class="path-item" style="border-left:3px solid #10b981;"><strong>共同对外投资 · {_esc(ci.get("investee"))}</strong>（{_esc(ci.get("status"))}）<br><span style="color:var(--muted);">主体A出资：{_esc(ci.get("a_ratio"))} ｜ 主体B出资：{_esc(ci.get("b_ratio"))} ｜ 注册资本 {_esc(ci.get("capital"))}</span></div>')
+        for ce in c_execs[:5]:
+            p_details.append(f'<div class="path-item" style="border-left:3px solid #eab308;"><strong>董监高同名交叉 · {_esc(ce.get("person"))}</strong><br><span style="color:var(--muted);">主体A：{_esc(ce.get("a_position"))} ｜ 主体B：{_esc(ce.get("b_position"))}</span></div>')
+        partner_card_html = (
+            '<div class="card">'
+            f'<h3>双主体关联关系核查（对比：{_esc(p_check.get("entity_b"))}）</h3>'
+            f'<div style="font-size:11.5px;margin-bottom:6px;">{_esc(ps.get("verdict"))}</div>'
+            f'<div class="kv"><span>共同实控人 / 直接持股</span><strong>{"是" if ps.get("same_actual_controller") else "否"} / {ps.get("direct_shareholding_count", 0)} 条</strong></div>'
+            f'<div class="kv"><span>共同股东 / 共同对外投资</span><strong>{ps.get("shared_shareholder_count", 0)} 名（实质 {ps.get("shared_substantial_shareholder_count", 0)}） / {ps.get("common_investment_count", 0)} 家</strong></div>'
+            f'<div class="kv"><span>董监高同名交叉</span><strong>{ps.get("cross_executive_count", 0)} 名</strong></div>'
+            f'<div style="margin-top:8px;">{"".join(p_details)}</div>'
+            f'<div style="font-size:10.5px;color:var(--muted);margin-top:6px;">{_esc(p_check.get("ratio_discipline_note"))}</div>'
+            '</div>'
+        )
 
     root_x, root_y = 900.0, 560.0
     up_nodes, up_edges, u_minx, u_maxx = _layout_tree(up_tree, direction="up", root_x=root_x, root_y=root_y)
@@ -341,6 +372,7 @@ html,body{{margin:0;height:100%;background:var(--bg);color:var(--text);font-fami
           {"".join(f'<div class="path-item">{_esc(p["path"])}</div>' for p in (pen.get("upward_paths") or [])[:6]) or '<div style="font-size:12px;color:var(--muted);">点击图谱节点查看穿透链路</div>'}
         </div>
       </div>
+      {partner_card_html}
       <div class="card">
         <h3>{f_card_title}</h3>
         <div class="kv"><span>循环/交叉持股线索</span><strong>{f_kpis.get('cycle_count', 0)} 项</strong></div>

@@ -23,6 +23,7 @@ def main() -> None:
     )
     parser.add_argument("--output", help="Output data.json path")
     parser.add_argument("--output-dir", help="Output directory (writes data.json inside)")
+    parser.add_argument("--partner", help="Optional second enterprise full name for two-entity hidden relationship check")
     parser.add_argument("--build", action="store_true", help="Compile full V2 deliverables immediately after collection")
     parser.add_argument("--pdf", action="store_true", help="With --build, also export publication-grade A4 PDF")
     args, passthrough = parser.parse_known_args()
@@ -37,6 +38,8 @@ def main() -> None:
         out_path = pathlib.Path(args.output_dir).expanduser().resolve() / "data.json"
 
     cmd: List[str] = [sys.executable, str(collector), *passthrough]
+    if args.partner:
+        cmd.extend(["--partner", args.partner])
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
         cmd.extend(["--output", str(out_path)])

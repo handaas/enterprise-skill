@@ -45,7 +45,7 @@ def select_affiliate_targets(pen: Mapping[str, Any], max_entities: int = 10) -> 
     ):
         if len(out) >= max_entities:
             break
-        _add(p.get("entity"), f"对外投资(L{p.get('level', 1)})", str(p.get("direct_ratio_display") or "-"), str(p.get("status") or "-"))
+        _add(p.get("entity"), f"第{p.get('level', 1)})", str(p.get("direct_ratio_display") or "-"), str(p.get("status") or "-"))
 
     for p in (pen.get("upward_paths") or []):
         if len(out) >= max_entities:
@@ -103,7 +103,7 @@ def _build_dry_run_equity_forensics(root_name: str) -> Dict[str, Any]:
         "contagion_matrix": [
             {
                 "name": "示例智能华东制造有限公司",
-                "relation": "对外投资(L1)",
+                "relation": "一层对外投资",
                 "ratio": "100%",
                 "status": "存续",
                 "risk_score": "72",
@@ -114,7 +114,7 @@ def _build_dry_run_equity_forensics(root_name: str) -> Dict[str, Any]:
             },
             {
                 "name": "示例工业视觉研究院有限公司",
-                "relation": "对外投资(L1)",
+                "relation": "一层对外投资",
                 "ratio": "51%",
                 "status": "存续",
                 "risk_score": "92",
@@ -133,7 +133,7 @@ def _build_dry_run_equity_forensics(root_name: str) -> Dict[str, Any]:
             }
         ],
         "probe_errors": [],
-        "methodology": "【样例演练】展示 L3 循环交叉持股/空壳非存续筛查与 L4 跨风险/标讯集团风险传导及同标警示引擎。",
+        "methodology": "【样例演练】展示循环交叉持股/空壳非存续筛查，以及集团关联风险传导与同标协同核查。",
     }
 
 
@@ -277,5 +277,5 @@ def build_equity_forensics(
         "contagion_matrix": contagion_matrix,
         "group_bidding_synergy": group_bidding_synergy,
         "probe_errors": probe_errors,
-        "methodology": "结合 L3 循环持股/空壳非存续筛查与 L4 司法风控及招采维度对核心子公司/法人股东穿透探测；仅展示客观工商、涉诉与标讯事实。",
+        "methodology": "结合循环持股/空壳非存续筛查、司法风控与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。",
     }

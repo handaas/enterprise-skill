@@ -436,16 +436,27 @@ def _extract_actual_controller(raw: Any, *, root_name: str = "") -> Dict[str, An
         fp for fp in (_format_controller_path(p, root_name=root_name) for p in (rec.get("paths") or []))
         if fp and fp != "-"
     ]
+    direct_pct = format_source_ratio(rec.get("percent"))
+    raw_total = rec.get("percentTotal")
+    levels = rec.get("level") if isinstance(rec.get("level"), list) else ([rec.get("level")] if rec.get("level") is not None else [])
+    is_indirect_only = bool(
+        (any(isinstance(lv, (int, float)) and lv > 1 for lv in levels) or any(" → " in p for p in formatted_paths))
+        and direct_pct in ("0%", "0.0%", "-")
+    )
+    if is_indirect_only and raw_total in (0, 0.0, "0", "0%", "0.0", "0.0%", None, ""):
+        total_pct = "-"
+    else:
+        total_pct = format_source_ratio(raw_total)
     return {
         "status": "available",
         "name": name,
         "entity_id": _text(rec.get("entityId")) or "-",
         "entity_type": _format_entity_type_cn(rec.get("entityType")),
-        "direct_percent": format_source_ratio(rec.get("percent")),
-        "total_percent": format_source_ratio(rec.get("percentTotal")),
+        "direct_percent": direct_pct,
+        "total_percent": total_pct,
         "path_count": rec.get("pathCount") or len(formatted_paths),
         "paths": formatted_paths,
-        "note": "直接采用官方「实际控制人」接口返回的控制比例与链路，未作手工加总或乘积推算。",
+        "note": "直接采用实际控制人登记接口返回的控制比例与链路，未作手工加总或乘积推算。",
     }
 
 
