@@ -97,34 +97,70 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     counts = pen.get("summary_counts") or {}
     budget = pen.get("penetration_budget") or {}
 
+    source_mode = {
+        "four_level_graph_api": "四级股权关系",
+        "recursive_multi_hop": "多级股权关系",
+        "single_hop": "直接持股及投资关系",
+        "dry_run_sample": "示例股权记录",
+    }.get(pen.get("source_mode"), "股权关系")
+
     wb = openpyxl.Workbook()
 
     # Sheet 1: 穿透总览与实际控制人
     ws1 = wb.active
     ws1.title = "穿透总览与实际控制人"
     ws1.views.sheetView[0].showGridLines = True
-    ws1["A1"] = f"{name} — 多级股权穿透总览与实际控制人档案"
+    ws1["A1"] = f"{name} — 股权关系与实际控制人"
     ws1["A1"].font = _TITLE_FONT
-    ws1["A2"] = str(pen.get("ratio_discipline_note") or "")
+    ws1["A2"] = "直接持股比例按披露原值列示。间接持股比例以原始披露为准。" if pen.get("ratio_discipline_note") else ""
     ws1["A2"].font = _MUTED_FONT
     ws1.merge_cells("A1:D1")
     ws1.merge_cells("A2:D2")
 
-    ws1["A4"] = "一、主体与实际控制人核心结论"
+    ws1["A4"] = "一、工商登记与实际控制人"
     ws1["A4"].font = _SEC_FONT
-    for c, h in enumerate(["项目", "返回内容", "来源口径 / 备注"], 1):
+    for c, h in enumerate(["项目", "登记或披露信息", "数据来源或说明"], 1):
         ws1.cell(row=5, column=c, value=h)
+    controller_note = str(ac.get("note") or "")
+    controller_note = controller_note.replace(
+        "直接采用实际控制人登记接口返回的控制比例与链路，未作手工加总或乘积推算。",
+        "控制比例及持股关系按公开披露列示。",
+    ).replace(
+        "样例演示实际控制人结构；真实查询时严格来自官方实际控制人接口原值，不逐层相乘推算。",
+        "本表为示例。实际查询时，控制比例按公开披露列示。",
+    )
+    source_limits = "；".join(counts.get("over_length_flags") or ["未收到来源上限提示"])
+    source_limits = source_limits.replace(
+        "对外投资图谱超长截断（上游标记）", "来源注明对外投资股权图谱仅显示部分记录。"
+    ).replace("向上股东图谱超长截断（上游标记）", "来源注明向上股东图谱仅显示部分记录。")
     overview_rows = [
         ("目标企业全称", name, "主体工商登记名称"),
-        ("统一社会信用代码", root.get("credit_code", "-"), "工商照面"),
-        ("法定代表人", root.get("legal_rep", "-"), "工商照面"),
-        ("注册资本 / 经营状态", f"{root.get('reg_capital', '-')} / {root.get('oper_status', '-')}", "工商照面"),
-        ("实际控制人（官方接口）", ac.get("name", "-"), ac.get("note", "")),
-        ("控制人主体类型", ac.get("entity_type", "-"), "实际控制人接口"),
-        ("官方披露直接 / 累计控制比例", f"直接 {ac.get('direct_percent', '-')} / 累计 {ac.get('total_percent', '-')}", "严格采用官方返回值，不手工倒算"),
-        ("穿透采集模式与深度", f"{pen.get('source_mode')} (向上最大 L{counts.get('max_up_depth', 0)} / 向下最大 L{counts.get('max_down_depth', 0)})", f"配置深度 {budget.get('configured_depth', 2)} 层，阈值 ≥{budget.get('min_ratio_pct', 10)}%"),
-        ("穿透节点统计", f"向上股东节点 {counts.get('upward_nodes', 0)} 个 / 对外投资节点 {counts.get('downward_nodes', 0)} 个", "；".join(counts.get("over_length_flags") or ["无截断提示"])),
+        ("统一社会信用代码", root.get("credit_code", "-"), "工商登记资料"),
+        ("法定代表人", root.get("legal_rep", "-"), "工商登记资料"),
+        ("注册资本 / 经营状态", f"{root.get('reg_capital', '-')} / {root.get('oper_status', '-')}", "工商登记资料"),
+        ("实际控制人", ac.get("name", "-"), controller_note),
+        ("控制人主体类型", ac.get("entity_type", "-"), "公开披露资料"),
+        ("官方披露直接 / 累计控制比例", f"直接 {ac.get('direct_percent', '-')} / 累计 {ac.get('total_percent', '-')}", "按披露的控制比例列示"),
+        ("股权关系查询范围", f"{source_mode}（向上最多 {counts.get('max_up_depth', 0)} 层，向下最多 {counts.get('max_down_depth', 0)} 层）", f"查询深度 {budget.get('configured_depth', 2)} 层，最低比例 {budget.get('min_ratio_pct', 10)}%"),
+        ("各层查询结果", f"向上股东 {counts.get('upward_nodes', 0)} 个 / 对外投资主体 {counts.get('downward_nodes', 0)} 个", source_limits),
     ]
+    risk_dual = report.get("risk_dual_track") if isinstance(report.get("risk_dual_track"), Mapping) else {}
+    if risk_dual and (risk_dual.get("current_items") or risk_dual.get("historical_items")):
+        cur_txt = "；".join(str(x.get("label") or "") for x in (risk_dual.get("current_items") or [])[:4]) or "查询范围内未见存续或近12个月的风险记录"
+        hist_txt = "；".join(str(x.get("label") or "") for x in (risk_dual.get("historical_items") or [])[:4]) or "查询范围内未见12个月前的风险记录"
+        overview_rows.append(("司法风险记录摘要", str(risk_dual.get("verdict") or "-"), f"日期分界：{risk_dual.get('cutoff_date', '-')}"))
+        overview_rows.append(("当前存续 / 近12个月风险", cur_txt, "优先核验"))
+        overview_rows.append(("历史已结 / 12个月前风险", hist_txt, "供了解历史情况"))
+    bid_sum = core.get("bidding_summary") if isinstance(core.get("bidding_summary"), Mapping) else {}
+    if bid_sum and (bid_sum.get("total") is not None or bid_sum.get("fetched")):
+        total_text = f"总量 {bid_sum['total']} 条" if bid_sum.get("total") is not None else "总量未披露"
+        if limit := (bid_sum.get("_pagination") or {}).get("source_window"):
+            total_text = f"来源显示上限 {limit:,} 条，整体总量待核实"
+        overview_rows.append((
+            "主体公开招投标概况",
+            f"{total_text}（已取得 {bid_sum.get('fetched', 0)} 条 / {bid_sum.get('pages_fetched', 0)} 页）",
+            f"中标/候选 {bid_sum.get('win_count', 0)} 条，招标 {bid_sum.get('tender_count', 0)} 条；代表甲方：{bid_sum.get('top_buyers_display', '-')}",
+        ))
     for idx, rdata in enumerate(overview_rows, start=6):
         for c, v in enumerate(rdata, 1):
             ws1.cell(row=idx, column=c, value=v)
@@ -132,7 +168,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
 
     if ac.get("paths"):
         pstart = 6 + len(overview_rows) + 1
-        ws1.cell(row=pstart, column=1, value="二、实际控制人控制链路明细").font = _SEC_FONT
+        ws1.cell(row=pstart, column=1, value="二、实际控制人及各层持股关系").font = _SEC_FONT
         ws1.cell(row=pstart + 1, column=1, value="序号")
         ws1.cell(row=pstart + 1, column=2, value="控制路径")
         for idx, pstr in enumerate(ac["paths"], start=1):
@@ -144,10 +180,10 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     # Sheet 2: 向上股东多级穿透路径
     ws2 = wb.create_sheet("向上股东多级穿透路径")
     ws2.views.sheetView[0].showGridLines = True
-    ws2["A1"] = f"{name} — 向上股东多级穿透路径（保留每跳直接持股原值精度）"
+    ws2["A1"] = f"{name} — 向上股东多级穿透路径"
     ws2["A1"].font = _TITLE_FONT
     ws2.merge_cells("A1:G1")
-    for c, h in enumerate(["层级", "股东主体名称", "主体类型", "本跳直接持股比例(原值)", "认缴/出资信息", "经营状态", "完整向上穿透路径"], 1):
+    for c, h in enumerate(["层级", "股东主体名称", "主体类型", "本层直接持股比例（原值）", "认缴/出资信息", "经营状态", "完整向上穿透路径"], 1):
         ws2.cell(row=2, column=c, value=h)
     up_paths = pen.get("upward_paths") or []
     r = 3
@@ -171,7 +207,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     ws3["A1"] = f"{name} — 向下对外投资多级穿透路径"
     ws3["A1"].font = _TITLE_FONT
     ws3.merge_cells("A1:H1")
-    for c, h in enumerate(["层级", "被投资企业", "本跳投资比例(原值)", "注册资本", "经营状态", "所属地区", "成立日期", "完整向下穿透路径"], 1):
+    for c, h in enumerate(["层级", "被投资企业", "本层投资比例（原值）", "注册资本", "经营状态", "所属地区", "成立日期", "完整向下穿透路径"], 1):
         ws3.cell(row=2, column=c, value=h)
     dn_paths = pen.get("downward_paths") or []
     r3 = 3
@@ -225,10 +261,10 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
         br += 1
     _style_grid(ws4, b_start, b_start + 1, br - 1, {1: 30, 2: 14, 3: 14, 4: 14, 5: 22, 6: 38}, wrap_cols={1, 6}, status_col=4)
 
-    # Sheet 5: 工商照面与股东口径核对
-    ws5 = wb.create_sheet("工商照面与股东口径核对")
+    # Sheet 5: 工商股东与证券持有人
+    ws5 = wb.create_sheet("工商股东与证券持有人")
     ws5.views.sheetView[0].showGridLines = True
-    ws5["A1"] = f"{name} — 工商登记股东与证券持有人两套口径核对表"
+    ws5["A1"] = f"{name} — 工商登记股东与证券持有人对照表"
     ws5["A1"].font = _TITLE_FONT
     ws5.merge_cells("A1:E1")
     for c, h in enumerate(["数据口径", "股东名称", "股东类型/性质", "持股比例(原值)", "认缴/实缴/备注"], 1):
@@ -243,7 +279,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     for sh in core.get("shareholder_top") or []:
         if not isinstance(sh, Mapping):
             continue
-        for c, v in enumerate(["证券持有人口径", sh.get("股东", "-"), "-", sh.get("持股比例", "-"), "独立证券口径，不与工商登记股东表相加"], 1):
+        for c, v in enumerate(["证券持有人口径", sh.get("股东", "-"), "-", sh.get("持股比例", "-"), "按证券持有人名册单列"], 1):
             ws5.cell(row=r5, column=c, value=v)
         r5 += 1
     if r5 == 3:
@@ -251,7 +287,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
         r5 = 4
     _style_grid(ws5, 2, 3, r5 - 1, {1: 20, 2: 34, 3: 18, 4: 18, 5: 38}, wrap_cols={2, 5}, center_cols={1, 4})
 
-    # Sheet 6: 集团风险传导与空壳循环排查
+    # Sheet 6: 循环持股与关联风险
     forensics = core.get("equity_forensics")
     if not isinstance(forensics, Mapping):
         forensics = build_equity_forensics(pen, core, dry_run=bool(report.get("data_source", {}).get("dry_run")))
@@ -262,23 +298,26 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
         if "deep_probe_enabled" in forensics
         else ds_enabled.get("deep_probe_enabled", True)
     )
-    ws6 = wb.create_sheet("集团风险传导与空壳循环排查" if deep_on else "股权循环与空壳异常排查")
+    ws6 = wb.create_sheet("循环持股与关联风险" if deep_on else "循环持股与出资核对")
     ws6.views.sheetView[0].showGridLines = True
     ws6["A1"] = (
-        f"{name} — 集团股权深度穿透排查（循环持股 · 空壳核验 · 关联风险传导 · 同标协同）"
+        f"{name} — 集团股权、关联主体与投标记录"
         if deep_on
         else f"{name} — 集团股权结构排查（循环持股 · 空壳与零实缴核验）"
     )
     ws6["A1"].font = _TITLE_FONT
-    ws6["A2"] = str(forensics.get("methodology") or "仅列示客观工商与比对事实，供尽调或审计人工复核。")
+    ws6["A2"] = str(forensics.get("methodology") or "依据公开登记信息及关联主体记录核对。").replace(
+        "结合循环持股/空壳非存续筛查、司法记录与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。",
+        "核对主要子公司及法人股东的循环持股、经营状态、司法与公开招投标记录。",
+    )
     ws6["A2"].font = _MUTED_FONT
     ws6.merge_cells("A1:I1" if deep_on else "A1:F1")
     ws6.merge_cells("A2:I2" if deep_on else "A2:F2")
 
-    ws6["A4"] = "一、穿透取证核心指标"
+    ws6["A4"] = "一、股权及关联情况统计"
     ws6["A4"].font = _SEC_FONT
     if deep_on:
-        kpi_headers = ["循环/交叉持股线索", "非存续/异常被投", "零实缴股东", "已穿透关联方", "风险传导预警主体", "同甲方投标重合", "备注"]
+        kpi_headers = ["循环/交叉持股线索", "非存续或状态异常的被投资企业", "零实缴股东", "已核查关联方", "司法风险待核主体", "共同招标方数量", "备注"]
         kpi_row = [
             int(f_kpis.get("cycle_count") or 0),
             int(f_kpis.get("abnormal_or_revoked_subs") or 0),
@@ -286,16 +325,16 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
             int(f_kpis.get("probed_affiliates") or 0),
             int(f_kpis.get("contagion_alerts") or 0),
             int(f_kpis.get("shared_bid_buyers") or 0),
-            "样例演练" if forensics.get("dry_run") else "实时穿透核验",
+            "示例数据" if forensics.get("dry_run") else "本次查询结果",
         ]
         kpi_widths = {1: 18, 2: 18, 3: 15, 4: 20, 5: 18, 6: 18, 7: 22}
     else:
-        kpi_headers = ["循环/交叉持股线索", "非存续/异常被投", "零实缴股东", "备注"]
+        kpi_headers = ["循环/交叉持股线索", "非存续或状态异常的被投资企业", "零实缴股东", "备注"]
         kpi_row = [
             int(f_kpis.get("cycle_count") or 0),
             int(f_kpis.get("abnormal_or_revoked_subs") or 0),
             int(f_kpis.get("zero_paid_holders") or 0),
-            "样例演练" if forensics.get("dry_run") else "股权结构核验",
+            "示例数据" if forensics.get("dry_run") else "股权结构核验",
         ]
         kpi_widths = {1: 20, 2: 20, 3: 18, 4: 26}
     for c, h in enumerate(kpi_headers, 1):
@@ -305,9 +344,9 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     _style_grid(ws6, 5, 6, 6, kpi_widths, center_cols=set(range(1, len(kpi_headers) + 1)))
 
     r6 = 8
-    ws6.cell(row=r6, column=1, value="二、循环持股与空壳/非存续/零实缴核查明细").font = _SEC_FONT
+    ws6.cell(row=r6, column=1, value="二、循环持股、非存续与出资情况").font = _SEC_FONT
     r6 += 1
-    for c, h in enumerate(["风险/异常类型", "涉及主体", "关联/持股口径", "工商状态/表现", "核查关注级别", "详细证据说明"], 1):
+    for c, h in enumerate(["风险/异常类型", "涉及主体", "关联或持股关系", "工商状态/表现", "关注级别", "核查依据"], 1):
         ws6.cell(row=r6, column=c, value=h)
     hr6 = r6
     r6 += 1
@@ -316,8 +355,8 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
         anomaly_rows.append([
             _safe_excel(cl.get("pattern") or "交叉持股线索"),
             _safe_excel(cl.get("entity") or "-"),
-            "上下游股权网络交集",
-            "存在闭环/交集",
+            "股东与投资关系重合",
+            "存在循环或重合关系",
             _safe_excel(cl.get("severity") or "中关注"),
             _safe_excel(cl.get("detail") or "-"),
         ])
@@ -336,15 +375,15 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
                 ws6.cell(row=r6, column=c, value=v)
             r6 += 1
     else:
-        ws6.cell(row=r6, column=2, value="当前未检出循环交叉持股、非存续被投或零实缴股东提示")
+        ws6.cell(row=r6, column=2, value="本次查询未见循环或交叉持股、非存续被投资企业或零实缴股东记录")
         r6 += 1
     _style_grid(ws6, hr6, hr6 + 1, r6 - 1, {1: 22, 2: 28, 3: 22, 4: 18, 5: 14, 6: 46}, wrap_cols={2, 6}, center_cols={4, 5}, status_col=4)
 
     if deep_on:
         r6 += 1
-        ws6.cell(row=r6, column=1, value="三、核心关联方风险传导与集团同标协同矩阵").font = _SEC_FONT
+        ws6.cell(row=r6, column=1, value="三、关联方司法及招投标记录").font = _SEC_FONT
         r6 += 1
-        for c, h in enumerate(["关联主体", "股权关系", "持股比例", "经营状态", "上游风险分", "风险等级", "风险暴露标签", "公开标讯数", "重合甲方单位"], 1):
+        for c, h in enumerate(["关联主体", "股权关系", "持股比例", "经营状态", "司法风险等级", "存续或近12个月司法记录", "历史已结风险", "公开标讯数", "重合甲方单位"], 1):
             ws6.cell(row=r6, column=c, value=h)
         hr_mat = r6
         r6 += 1
@@ -356,24 +395,25 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
                     _safe_excel(m.get("relation")),
                     _safe_excel(m.get("ratio")),
                     _safe_excel(m.get("status")),
-                    _safe_excel(m.get("risk_score")),
                     _safe_excel(m.get("risk_level")),
-                    _safe_excel(m.get("risk_flags")),
-                    int(m.get("bid_total") or 0),
+                    _safe_excel(m.get("current_risk_flags") or m.get("risk_flags")),
+                    _safe_excel(m.get("historical_risk_flags") or "-"),
+                    (f"已采 {m.get('bid_fetched', 0):,} 条，显示上限 {m['bid_source_window']:,} 条"
+                     if m.get("bid_source_window") else m.get("bid_total")),
                     _safe_excel(m.get("shared_buyers")),
                 ]
                 for c, v in enumerate(vals, 1):
                     ws6.cell(row=r6, column=c, value=v)
                 r6 += 1
         else:
-            ws6.cell(row=r6, column=2, value="当前穿透范围内暂未返回关联方风险传导记录")
+            ws6.cell(row=r6, column=2, value="本次查询未见关联方风险记录")
             r6 += 1
-        _style_grid(ws6, hr_mat, hr_mat + 1, r6 - 1, {1: 28, 2: 18, 3: 12, 4: 12, 5: 13, 6: 13, 7: 26, 8: 12, 9: 34}, wrap_cols={1, 7, 9}, center_cols={2, 3, 4, 5, 6, 8}, status_col=4)
+        _style_grid(ws6, hr_mat, hr_mat + 1, r6 - 1, {1: 28, 2: 18, 3: 12, 4: 12, 5: 15, 6: 28, 7: 26, 8: 12, 9: 34}, wrap_cols={1, 6, 7, 9}, center_cols={2, 3, 4, 5, 8}, status_col=4)
 
         syn_rows = forensics.get("group_bidding_synergy") or []
         if syn_rows:
             r6 += 1
-            ws6.cell(row=r6, column=1, value="四、集团下属主体同甲方投标协同提示").font = _SEC_FONT
+            ws6.cell(row=r6, column=1, value="四、集团下属主体涉及的共同招标方").font = _SEC_FONT
             r6 += 1
             for c, h in enumerate(["重合招标方（甲方）", "涉及集团主体数", "涉及关联主体明细", "合规提示说明"], 1):
                 ws6.cell(row=r6, column=c, value=h)
@@ -398,7 +438,8 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
         pp = p_check.get("partner_profile") or {}
         ws7["A1"] = f"双主体关联关系核查：{ent_a} vs {ent_b}"
         ws7["A1"].font = _TITLE_FONT
-        ws7["A2"] = f"{ps.get('verdict', '')} ｜ {p_check.get('ratio_discipline_note', '')}"
+        ratio_note = "持股及出资比例按披露原值列示。间接持股比例以原始披露为准。" if p_check.get("ratio_discipline_note") else ""
+        ws7["A2"] = f"{ps.get('verdict', '')} ｜ {ratio_note}"
         ws7["A2"].font = _MUTED_FONT
         ws7.merge_cells("A1:F1")
         ws7.merge_cells("A2:F2")
@@ -423,14 +464,14 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
 
         # Section 2: 五维关联核查汇总
         r7 += 1
-        ws7.cell(row=r7, column=1, value="二、五维关联路径核查摘要").font = _SEC_FONT
+        ws7.cell(row=r7, column=1, value="二、关联关系汇总").font = _SEC_FONT
         r7 += 1
-        for c, h in enumerate(["核查维度", "命中数", "详情摘要", "合规提示"], 1):
+        for c, h in enumerate(["核查维度", "涉及数量", "详情摘要", "合规提示"], 1):
             ws7.cell(row=r7, column=c, value=h)
         hr_sum = r7
         r7 += 1
         for srow in (p_check.get("summary_rows") or []):
-            for c, k in enumerate(["核查维度", "命中数", "详情摘要", "合规提示"], 1):
+            for c, k in enumerate(["核查维度", "涉及数量", "详情摘要", "合规提示"], 1):
                 ws7.cell(row=r7, column=c, value=_safe_excel(srow.get(k, "-")))
             r7 += 1
         if r7 == hr_sum + 1:
@@ -440,7 +481,7 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
 
         # Section 3: 直接持股明细
         r7 += 1
-        ws7.cell(row=r7, column=1, value="三、双主体直接持股路径明细").font = _SEC_FONT
+        ws7.cell(row=r7, column=1, value="三、双方直接持股关系").font = _SEC_FONT
         r7 += 1
         for c, h in enumerate(["持股方向", "关联性质", "持股/出资比例(原值)", "数据口径来源"], 1):
             ws7.cell(row=r7, column=c, value=h)

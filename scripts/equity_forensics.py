@@ -45,7 +45,7 @@ def select_affiliate_targets(pen: Mapping[str, Any], max_entities: int = 10) -> 
     ):
         if len(out) >= max_entities:
             break
-        _add(p.get("entity"), f"第{p.get('level', 1)})", str(p.get("direct_ratio_display") or "-"), str(p.get("status") or "-"))
+        _add(p.get("entity"), f"第{p.get('level', 1)}层对外投资", str(p.get("direct_ratio_display") or "-"), str(p.get("status") or "-"))
 
     for p in (pen.get("upward_paths") or []):
         if len(out) >= max_entities:
@@ -53,7 +53,7 @@ def select_affiliate_targets(pen: Mapping[str, Any], max_entities: int = 10) -> 
         etype = str(p.get("entity_type") or "")
         if "自然人" in etype:
             continue
-        _add(p.get("entity"), f"上层股东(L{p.get('level', 1)})", str(p.get("direct_ratio_display") or "-"), str(p.get("status") or "-"))
+        _add(p.get("entity"), f"上层第{p.get('level', 1)}层股东", str(p.get("direct_ratio_display") or "-"), str(p.get("status") or "-"))
 
     return out[:max_entities]
 
@@ -80,7 +80,7 @@ def _build_dry_run_equity_forensics(root_name: str) -> Dict[str, Any]:
         "shell_and_anomaly_clues": [
             {
                 "entity": "示例旧件贸易有限公司（样例注销）",
-                "relation": "直接对外投资(L1: 30%)",
+                "relation": "直接对外投资（30%）",
                 "status": "注销",
                 "clue_type": "非存续被投主体",
                 "detail": "【样例演练】投资存量内存在已注销子公司，计算实质业务盘子时须剔除该主体",
@@ -255,7 +255,11 @@ def build_equity_forensics(
             "risk_score": a.get("risk_score", "-"),
             "risk_level": a.get("risk_level", "-"),
             "risk_flags": a.get("risk_flags", "-"),
+            "current_risk_flags": a.get("current_risk_flags", "-"),
+            "historical_risk_flags": a.get("historical_risk_flags", "-"),
             "bid_total": a.get("bid_total", 0),
+            "bid_fetched": a.get("bid_fetched", 0),
+            "bid_source_window": a.get("bid_source_window"),
             "shared_buyers": "、".join(a.get("bid_buyers") or []) or "-",
         }
         for a in affiliates
@@ -277,5 +281,5 @@ def build_equity_forensics(
         "contagion_matrix": contagion_matrix,
         "group_bidding_synergy": group_bidding_synergy,
         "probe_errors": probe_errors,
-        "methodology": "结合循环持股/空壳非存续筛查、司法风控与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。",
+        "methodology": "结合循环持股/空壳非存续筛查、司法记录与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。",
     }

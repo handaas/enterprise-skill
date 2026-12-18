@@ -136,7 +136,9 @@ def render_equity_graph_html(report: Mapping[str, Any]) -> str:
         for c in f_shells[:4]
     ) + "".join(
         [
-            f'<div class="path-item" style="border-left:3px solid #dc2626;"><strong>风险传导 · {_esc(m.get("name"))}</strong>（{_esc(m.get("relation"))}）<br><span style="color:var(--muted);">评分：{_esc(m.get("risk_score"))} | 暴露：{_esc(m.get("risk_flags"))} | 标讯 {m.get("bid_total", 0)} 条</span></div>'
+            f'<div class="path-item" style="border-left:3px solid #dc2626;"><strong>风险传导 · {_esc(m.get("name"))}</strong>（{_esc(m.get("relation"))}）<br><span style="color:var(--muted);">等级：{_esc(m.get("risk_level"))} | 暴露：{_esc(m.get("risk_flags"))} | 已采标讯 {m.get("bid_fetched", 0)} 条'
+            + (f'（来源显示上限 {m["bid_source_window"]:,} 条）' if m.get("bid_source_window") else "")
+            + '</span></div>'
             for m in f_contagion if str(m.get("risk_flags") or "-") not in ("-", "暂无", "暂无红线暴露")
         ][:4]
     ) + "".join(

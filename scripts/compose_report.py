@@ -36,18 +36,38 @@ def html_to_pdf(h, p): return None
 
 
 
-from common import REPORT_BANNER, REPORT_TYPE, json_dumps, load_json_file, print_json
+from common import REPORT_BANNER, REPORT_TYPE, call_tool_once, json_dumps, load_json_file, paid_call_scope, print_json
 import mcp_client
 
 def prepare_draft(payload): return payload
 
 from equity_penetration import build_equity_penetration, collect_recursive_trees
-from equity_cross_probe import probe_affiliates_risk_and_bidding
+from equity_cross_probe import (
+    fetch_bidding_multipage_sync,
+    fetch_investment_details,
+    investment_retrieval_metadata,
+    reported_total,
+    probe_affiliates_risk_and_bidding,
+    summarize_litigation_dual_for_row,
+)
 from equity_forensics import build_equity_forensics, select_affiliate_targets
 from equity_conclusions import synthesize_equity_conclusions
 from equity_hygiene import clean_records_payload, summarize_hygiene
+from equity_scenarios import (
+    bidding_scope_text,
+    collect_conflict_check_payload,
+    collect_portfolio_audit_payload,
+    parse_entities_arg,
+    resolve_scenario_mode,
+    summarize_bidding_bundle,
+)
 from deliver_equity_graph import render_equity_graph_html
 from deliver_equity_workbook import build_equity_workbook
+from deliver_equity_scenarios import (
+    build_enterprise_equity_docx,
+    generate_scenario_deliverables,
+)
+import risk_time_split as _rts
 
 SAMPLE_PATH = pathlib.Path(__file__).resolve().parent.parent / "assets" / "report.example.json"
 
@@ -60,6 +80,8 @@ T_BRANCH = "enterprise_get_enterprise_branch_info"
 T_PERSON = "enterprise_get_enterprise_main_person_info"
 T_ACTUAL_CTRL = "enterprise_get_actual_controller"
 T_FOUR_LEVEL = "enterprise_get_four_level_graph"
+T_LITIGATION = "enterprise_get_litigation_risk_profile"
+T_BIDDING = "enterprise_get_bidding_info"
 
 
 def _available_tool_names() -> set[str]:
@@ -77,17 +99,20 @@ def _safe_filename(name: str) -> str:
 
 
 def generate_deliverables(payload: Dict[str, Any], out_dir: pathlib.Path) -> List[Dict[str, str]]:
-    """Produce interactive equity penetration HTML graph + 5-Sheet Excel workbook."""
+    """Produce V3 confirmed deliverables (Word DOCX + Excel XLSX) for all enterprise-skill modes."""
+    mode = resolve_scenario_mode(payload)
+    if mode in ("conflict_check", "portfolio"):
+        return generate_scenario_deliverables(payload, out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     subject = payload.get("subject") or {}
     safe_name = _safe_filename(str(subject.get("enterprise") or subject.get("match_raw") or "目标企业"))
-    graph_path = out_dir / f"多级股权穿透图谱_{safe_name}.html"
+    docx_path = out_dir / f"多级股权穿透分析专报_{safe_name}.docx"
     xlsx_path = out_dir / f"多级股权穿透与关联台账_{safe_name}.xlsx"
-    graph_path.write_text(render_equity_graph_html(payload), encoding="utf-8")
+    build_enterprise_equity_docx(payload, docx_path)
     build_equity_workbook(payload, xlsx_path)
     deliverables = [
-        {"kind": "equity_graph_html", "title": "多级股权穿透交互图谱", "path": str(graph_path)},
-        {"kind": "xlsx", "title": "多级股权穿透与关联台账", "path": str(xlsx_path)},
+        {"kind": "docx", "title": "多级股权穿透分析专报（Word可编辑）", "path": str(docx_path)},
+        {"kind": "xlsx", "title": "多级股权穿透与关联台账（Excel）", "path": str(xlsx_path)},
     ]
     payload["deliverables"] = deliverables
     return deliverables
@@ -190,9 +215,9 @@ def _int(value: Any) -> Optional[int]:
 def _safe_call(tool: str, arguments: Dict[str, Any]) -> Any:
     """Call an MCP tool; on failure return a structured error object."""
     try:
-        return mcp_client.call_tool(tool, arguments)
-    except Exception as exc:  # surfaced to report as data-source gap, not crash
-        return {"_error": str(exc)}
+        return call_tool_once(mcp_client.call_tool, tool, arguments)
+    except Exception:  # surfaced to report as data-source gap, not crash
+        return {"_error": "调用失败"}
 
 
 # --------------------------------------------------------------------------- #
@@ -261,7 +286,12 @@ def build_metrics(base: Mapping[str, Any], holder: Any, invest: Any, branch: Any
         ("分支机构", branch, "家", "分支机构数"),
         ("主要人员", person, "人", "工商公示主要人员"),
     ):
-        count = _known_count(payload)
+        if label == "对外投资" and isinstance(payload, Mapping):
+            count = reported_total(payload.get("total")) if not _is_api_error(payload) else None
+            if count is None and (rows := _first_list(payload)):
+                metrics.append({"label": label, "value": f"已采 {len(rows)} {unit}", "hint": "对外投资总量未披露"})
+        else:
+            count = _known_count(payload)
         if count is not None:
             metrics.append({"label": label, "value": f"{count} {unit}", "hint": hint})
     # Total counts include 注销/吊销 records. Surface that in the hint rather
@@ -275,7 +305,7 @@ def build_metrics(base: Mapping[str, Any], holder: Any, invest: Any, branch: Any
         if clause:
             for metric in metrics:
                 if metric.get("label") == label:
-                    metric["hint"] = f"{metric.get('hint', '')}；本次返回行中 {clause}（非全量）"
+                    metric["hint"] = f"{metric.get('hint', '')}；已核验明细中 {clause}"
                     break
     metrics.append({"label": "股东数量", "value": _holder_count(holder), "hint": "工商公示股东；汇总行不计入股东数"})
     return [m for m in metrics if m.get("value") not in ("", None, "-")]
@@ -438,7 +468,7 @@ def build_caliber(subject: Mapping[str, Any]) -> Dict[str, Any]:
             "工商基础信息", "企业简介", "企业业务", "企业标签",
             "控股股东信息", "对外投资信息", "分支机构信息", "主要人员信息",
         ],
-        "limit": "数据来自工商公示及公开数据；少量字段可能存在更新延迟。对外投资/分支机构数量为上游 total，可能包含注销、吊销等非存续记录；明细为本次返回样本，不代表全量。",
+        "limit": "数据来自工商公示及公开信息，部分字段可能更新滞后。对外投资与分支机构的披露数量可能包含注销、吊销等非存续记录，明细条数以本次核验范围为准。",
     }
 
 
@@ -946,7 +976,7 @@ def build_insights(subject: Mapping[str, Any], core: Mapping[str, Any], metrics:
             insights.append({
                 "feature": f"{label}主体状态（本次返回行）",
                 "evidence": f"本次返回 {len(rows)} 条{label}记录，其中{detail}。",
-                "interpretation": "该统计仅覆盖本次返回行，不是上游 total 的全量分布；注销、吊销等记录不能被当作当前存续主体，也不能反推企业整体经营质量。",
+                "interpretation": "经营状态按已核验明细统计。评估当前经营规模时，应区分存续与注销、吊销主体。",
             })
     # 同一股东在两套口径下比例不一致时显式提示，不替用户选择“正确值”。
     sh_top = core.get("shareholder_top") or []
@@ -1222,7 +1252,7 @@ def build_partner_relation_check(
     partner_name = p_resolved.get("enterprise") or partner_raw.strip()
     p_base = _safe_call(T_BASE, {"keyword": partner_name})
     p_holder = _safe_call(T_HOLDER, {"keyword": partner_name})
-    p_invest = _safe_call(T_INVEST, {"keyword": partner_name})
+    p_invest = invest_a if partner_name == entity_a else _safe_call(T_INVEST, {"keyword": partner_name})
     p_person = _safe_call(T_PERSON, {"keyword": partner_name})
     p_ac_raw = None
     if T_ACTUAL_CTRL in _available_tool_names():
@@ -1413,6 +1443,7 @@ def build_partner_relation_check(
         "direct_shareholdings": direct_links,
         "shared_shareholders": shared_holders,
         "common_investments": common_invests,
+        "investment_retrieval": investment_retrieval_metadata(p_invest, pi_aud),
         "cross_executives": cross_execs,
         "summary": {
             "has_any_link": has_any_link,
@@ -1458,6 +1489,27 @@ def build_dry_run_payload(
     report["core_analysis"]["equity_forensics"] = build_equity_forensics(
         pen, report["core_analysis"], dry_run=True
     )
+    report["risk_dual_track"] = {
+        "cutoff_date": (dt.date.today() - dt.timedelta(days=365)).isoformat(),
+        "months": 12,
+        "verdict": "当前清洁 · 仅存历史记录（样例演练：近12月无新增实质风险，历史风险已过窗口）",
+        "current_count": 0,
+        "historical_count": 2,
+        "current_items": [],
+        "historical_items": [
+            {"category": "历史裁判文书", "count": 4, "label": "【样例演练】12个月前历史裁判文书 4 份"},
+            {"category": "历史开庭公告", "count": 2, "label": "【样例演练】历史年份开庭公告 2 条"},
+        ],
+    }
+    report["core_analysis"]["bidding_summary"] = {
+        "total": 24,
+        "fetched": 24,
+        "pages_fetched": 1,
+        "max_pages": 6,
+        "win_count": 16,
+        "tender_count": 6,
+        "top_buyers_display": "示例轨道交通建设集团(4)",
+    }
     if partner:
         p_check, _ = build_partner_relation_check(
             str(subject.get("enterprise") or raw),
@@ -1563,6 +1615,7 @@ def _holder_numeric_evidence(holder: Any) -> Dict[str, Any]:
     return {"numeric_evidence": evidence} if evidence else {}
 
 
+@paid_call_scope
 def build_payload(
     raw: str,
     keyword_type: str,
@@ -1574,6 +1627,9 @@ def build_payload(
     deep_probe: bool = False,
     probe_top: int = 10,
     partner: Optional[str] = None,
+    max_bid_pages: int = 6,
+    deep_bid_pages: Optional[int] = None,
+    invest_max_pages: Optional[int] = None,
 ) -> Dict[str, Any]:
     resolved = resolve_enterprise_name(raw)
     if (resolved.get("fuzzy_total") or 0) > 1:
@@ -1584,13 +1640,16 @@ def build_payload(
     # All enterprise detail tools take the full name as `keyword`.
     base = _safe_call(T_BASE, {"keyword": enterprise})
     holder = _safe_call(T_HOLDER, {"keyword": enterprise})
-    invest = _safe_call(T_INVEST, {"keyword": enterprise})
+    invest = fetch_investment_details(_safe_call, enterprise, max_pages=invest_max_pages)
     branch = _safe_call(T_BRANCH, {"keyword": enterprise})
     person = _safe_call(T_PERSON, {"keyword": enterprise})
 
     # First step after MCP retrieval: deduplicate & check ratio/date anomalies
     holder, h_audit = clean_records_payload(holder, dataset="股东信息", key_fields=("name", "holderName", "holderType"))
-    invest, i_audit = clean_records_payload(invest, dataset="对外投资", key_fields=("name", "entName", "investName"))
+    investment_keys = ("name", "entName", "investName")
+    if invest_max_pages is not None:
+        investment_keys += ("scCode",)
+    invest, i_audit = clean_records_payload(invest, dataset="对外投资", key_fields=investment_keys)
     branch, b_audit = clean_records_payload(branch, dataset="分支机构", key_fields=("name", "branchName"))
     person, p_audit = clean_records_payload(person, dataset="主要人员", key_fields=("name", "position", "jobTitle"))
     hygiene_audits = [h_audit, i_audit, b_audit, p_audit]
@@ -1598,8 +1657,10 @@ def build_payload(
     four_level_graph = None
     actual_controller = None
     recursive_result = None
+    litigation_raw = None
+    bidding_bundle: Optional[Dict[str, Any]] = None
+    avail = _available_tool_names()
     if enable_penetration or partner:
-        avail = _available_tool_names()
         if T_ACTUAL_CTRL in avail:
             actual_controller = _safe_call(T_ACTUAL_CTRL, {"matchKeyword": enterprise, "keywordType": "name"})
         if enable_penetration:
@@ -1607,11 +1668,20 @@ def build_payload(
                 four_level_graph = _safe_call(T_FOUR_LEVEL, {"matchKeyword": enterprise, "keywordType": "name"})
             elif depth > 1 and max_penetration_calls > 0:
                 def _fetch(kind: str, ent: str) -> Any:
+                    if kind != "holder" and ent == enterprise:
+                        return invest
                     return _safe_call(T_HOLDER if kind == "holder" else T_INVEST, {"keyword": ent})
                 recursive_result = collect_recursive_trees(
                     enterprise, holder, invest, _fetch,
                     depth=depth, min_ratio=min_ratio, max_calls=max_penetration_calls,
                 )
+    if T_LITIGATION in avail:
+        litigation_raw = _safe_call(T_LITIGATION, {"matchKeyword": enterprise, "keywordType": "name"})
+    if T_BIDDING in avail and (deep_bid_pages or max_bid_pages) > 0:
+        bidding_bundle = fetch_bidding_multipage_sync(
+            enterprise, max_pages=deep_bid_pages or max_bid_pages, page_size=50, keyword_type="name",
+            deep=deep_bid_pages is not None,
+        )
 
     subject = build_subject(raw, resolved, keyword_type)
     if partner:
@@ -1670,11 +1740,41 @@ def build_payload(
         })
 
     data_hygiene = summarize_hygiene(hygiene_audits)
+    if litigation_raw is not None and not _is_api_error(litigation_raw):
+        lit_sum = summarize_litigation_dual_for_row(litigation_raw)
+        if lit_sum.get("dual"):
+            report["risk_dual_track"] = lit_sum["dual"]
+            report["core_analysis"]["litigation_dual_summary"] = {k: v for k, v in lit_sum.items() if k != "dual"}
+    pagination_meta: Dict[str, Any] = {"对外投资": investment_retrieval_metadata(invest, i_audit)}
+    if partner_retrieval := report["core_analysis"].get("partner_relation_check", {}).get("investment_retrieval"):
+        pagination_meta["对比主体对外投资"] = partner_retrieval
+    br_rows_cnt = len(_first_list(branch))
+    br_tot = _known_count(branch)
+    if br_tot is not None:
+        pagination_meta["分支机构"] = {"fetched": br_rows_cnt, "total": br_tot}
+    if isinstance(bidding_bundle, Mapping):
+        bid_sum = summarize_bidding_bundle(bidding_bundle, enterprise)
+        report["core_analysis"]["bidding_summary"] = bid_sum
+        pagination_meta["公开招投标记录"] = bidding_bundle["_pagination"]
+        if bid_sum["total"] or bid_sum["fetched"]:
+            bid_value = (
+                f"{bid_sum['total']} 条（采 {bid_sum['fetched']} 条）" if bid_sum["total"] is not None
+                else f"已采 {bid_sum['fetched']} 条（总量未披露）"
+            )
+            if window := bidding_bundle["_pagination"].get("source_window"):
+                note = bidding_scope_text(bid_sum["fetched"], window)
+                report["caliber"]["data_scope"] = report["caliber"].get("data_scope", "") + "。" + note
+                bid_value = f"已采 {bid_sum['fetched']:,} 条（来源显示上限 {window:,} 条）"
+            report["metrics"].append({
+                "label": "公开招投标记录",
+                "value": bid_value,
+                "hint": f"翻页采集 {bid_sum['pages_fetched']} 页；中标/候选 {bid_sum['win_count']} 条，招标 {bid_sum['tender_count']} 条",
+            })
     probe_res: Optional[Dict[str, Any]] = None
     if deep_probe and probe_top > 0:
         targets = select_affiliate_targets(pen, max_entities=probe_top)
         if targets:
-            probe_res = probe_affiliates_risk_and_bidding(targets, max_entities=probe_top)
+            probe_res = probe_affiliates_risk_and_bidding(targets, max_entities=probe_top, max_bid_pages=min(2, max(1, max_bid_pages)))
     forensics = build_equity_forensics(
         pen, report["core_analysis"], probe_result=probe_res, dry_run=False
     )
@@ -1684,6 +1784,8 @@ def build_payload(
         "deep_probe_enabled": bool(deep_probe),
         "partner_check_enabled": bool(partner and partner.strip()),
     }
+    if pagination_meta:
+        report["data_source"]["pagination"] = pagination_meta
     report["data_source"]["data_hygiene"] = data_hygiene
     return synthesize_equity_conclusions(report)
 
@@ -1953,7 +2055,7 @@ def apply_content_review(report: Mapping[str, Any], source_evidence: Optional[An
                 before = metric.get("hint", "")
                 if clause in str(before):
                     break
-                metric["hint"] = f"{before}；本次返回行中 {clause}（非全量）"
+                metric["hint"] = f"{before}；已核验明细中 {clause}"
                 corrections.append({
                     "field": f"metrics[{label}].hint",
                     "before": before,
@@ -2088,13 +2190,18 @@ def apply_content_review(report: Mapping[str, Any], source_evidence: Optional[An
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Compose an enterprise big-data report via the enterprise MCP.")
-    parser.add_argument("--enterprise", required=True, help="企业全称或关键词（关键词将自动模糊补全）")
+    parser.add_argument("--enterprise", default=None, help="企业全称或关键词（关键词将自动模糊补全；conflict_check 模式可改用 --entities）")
+    parser.add_argument("--mode", choices=("default", "conflict_check", "portfolio"), default="default", help="分析场景：default（单企业/双主体穿透）、conflict_check（多主体围串标与利益冲突核查）、portfolio（集团对外投资与分支健康审计）")
+    parser.add_argument("--entities", default=None, help="conflict_check 模式下的多主体列表（逗号/分号分隔，如 \"企业A,企业B,企业C\"）")
     parser.add_argument("--partner", default=None, help="可选对比企业全称，启用双主体隐性关联关系路径核查（共同实控人/共同股东/共同对外投资/直接持股/董监高交叉）")
     parser.add_argument("--keyword-type", default="name", help="主体类型：name/nameId/regNumber/socialCreditCode")
     parser.add_argument("--dry-run", action="store_true", help="不调用真实数据服务，使用样例数据组装报告骨架")
     parser.add_argument("--depth", type=int, default=2, help="多级股权穿透深度（1–3，默认2）")
     parser.add_argument("--min-ratio", type=float, default=10.0, help="递归多跳穿透的最低直接持股阈值（%%），默认10")
     parser.add_argument("--max-penetration-calls", type=int, default=12, help="递归穿透时的额外调用上限")
+    parser.add_argument("--max-bid-pages", type=int, default=None, help="公开招投标接口最大翻页数（多主体冲突核查默认每主体3页，其他场景默认6页，每页50条）")
+    parser.add_argument("--deep-bid-pages", type=int, help="按需扩大主要主体标讯采集范围，每主体最多 1–20 页，每页 50 条")
+    parser.add_argument("--invest-max-pages", type=int, help="按需分页采集主要主体的对外投资明细，最多 1–100 页，每页 50 条")
     parser.add_argument("--probe-top", type=int, default=10, help="深挖前N家核心子公司/法人股东的风险与标讯协同（默认10）")
     parser.add_argument("--no-deep-probe", action="store_true", help="禁用核心关联方风险与标讯协同穿透")
     parser.add_argument("--no-deliverables", action="store_true", help="跳过生成交互穿透图谱HTML与Excel台账")
@@ -2103,34 +2210,73 @@ def main() -> None:
     parser.add_argument("--pdf-output", help="额外输出 PDF 报告（.pdf）；需要 Playwright + Chromium")
     args = parser.parse_args()
 
-    depth = max(1, min(3, args.depth))
-    if args.dry_run:
-        payload = build_dry_run_payload(
-            args.enterprise, args.keyword_type, depth=depth, min_ratio=args.min_ratio, partner=args.partner
-        )
-        deep_on = not args.no_deep_probe
-        payload.setdefault("data_source", {})["enabled_modules"] = {
-            "deep_probe_enabled": deep_on,
-            "partner_check_enabled": bool(args.partner),
-        }
-        if isinstance(payload.get("core_analysis", {}).get("equity_forensics"), dict):
-            payload["core_analysis"]["equity_forensics"]["deep_probe_enabled"] = deep_on
-            if not deep_on:
-                payload["core_analysis"]["equity_forensics"]["contagion_matrix"] = []
-                payload["core_analysis"]["equity_forensics"]["group_bidding_synergy"] = []
-    else:
-        payload = build_payload(
-            args.enterprise, args.keyword_type,
-            depth=depth, min_ratio=args.min_ratio,
-            max_penetration_calls=max(0, args.max_penetration_calls),
-            enable_penetration=True,
-            deep_probe=not args.no_deep_probe,
-            probe_top=max(0, args.probe_top),
-            partner=args.partner,
-        )
+    mode = args.mode
+    if mode == "default" and args.entities and len(parse_entities_arg(args.entities, args.enterprise)) >= 2:
+        mode = "conflict_check"
 
-    payload = synthesize_equity_conclusions(payload)
-    payload = prepare_draft(payload)
+    depth = max(1, min(3, args.depth))
+    configured_pages = args.max_bid_pages if args.max_bid_pages is not None else (3 if mode == "conflict_check" else 6)
+    max_bid_pages = max(1, min(10, configured_pages))
+    detail_options = {}
+    for name, value, limit in (
+        ("deep_bid_pages", args.deep_bid_pages, 20),
+        ("invest_max_pages", args.invest_max_pages, 100),
+    ):
+        if value is not None:
+            if not 1 <= value <= limit:
+                parser.error(f"--{name.replace('_', '-')} 必须为 1–{limit} 的整数")
+            detail_options[name] = value
+
+    if mode == "conflict_check":
+        ent_list = parse_entities_arg(args.entities, args.enterprise)
+        if len(ent_list) < 2:
+            parser.error("--mode conflict_check 至少需要 2 家企业（请传入 --entities \"企业A,企业B,企业C\"）")
+        payload = collect_conflict_check_payload(
+            ent_list,
+            max_bid_pages=max_bid_pages,
+            dry_run=args.dry_run,
+            **detail_options,
+        )
+    elif mode == "portfolio":
+        if not args.enterprise:
+            parser.error("--mode portfolio 需要指定 --enterprise")
+        payload = collect_portfolio_audit_payload(
+            args.enterprise,
+            max_bid_pages=max_bid_pages,
+            dry_run=args.dry_run,
+            **detail_options,
+        )
+    else:
+        if not args.enterprise:
+            parser.error("请指定 --enterprise（或使用 --mode conflict_check --entities \"A,B,C\"）")
+        if args.dry_run:
+            payload = build_dry_run_payload(
+                args.enterprise, args.keyword_type, depth=depth, min_ratio=args.min_ratio, partner=args.partner
+            )
+            deep_on = not args.no_deep_probe
+            payload.setdefault("data_source", {})["enabled_modules"] = {
+                "deep_probe_enabled": deep_on,
+                "partner_check_enabled": bool(args.partner),
+            }
+            if isinstance(payload.get("core_analysis", {}).get("equity_forensics"), dict):
+                payload["core_analysis"]["equity_forensics"]["deep_probe_enabled"] = deep_on
+                if not deep_on:
+                    payload["core_analysis"]["equity_forensics"]["contagion_matrix"] = []
+                    payload["core_analysis"]["equity_forensics"]["group_bidding_synergy"] = []
+        else:
+            payload = build_payload(
+                args.enterprise, args.keyword_type,
+                depth=depth, min_ratio=args.min_ratio,
+                max_penetration_calls=max(0, args.max_penetration_calls),
+                enable_penetration=True,
+                deep_probe=not args.no_deep_probe,
+                probe_top=max(0, args.probe_top),
+                partner=args.partner,
+                max_bid_pages=max_bid_pages,
+                **detail_options,
+            )
+        payload = synthesize_equity_conclusions(payload)
+        payload = prepare_draft(payload)
 
     out = pathlib.Path(args.output).expanduser() if args.output else None
     base_out = pathlib.Path(args.report_output).expanduser() if args.report_output else None

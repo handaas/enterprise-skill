@@ -294,7 +294,7 @@ def _extract_findings(report: Mapping[str, Any]) -> List[Dict[str, Any]]:
             "高关注", conf, cs, "集团关联主体风险传导",
             f"穿透 {len(f.get('contagion_matrix') or [])} 家核心关联方，发现 {len(contagion)} 家存在司法风险暴露（首项：{contagion[0].get('name')}）",
             f"暴露明细：{contagion[0].get('risk_flags', '-')}",
-            "将高风险子公司列入集团并表风控监控名单，排查母公司连带担保敞口",
+            "核实相关子公司司法记录目前的状态，以及母公司是否承担担保责任",
         ))
 
     synergy = list(f.get("group_bidding_synergy") or [])
