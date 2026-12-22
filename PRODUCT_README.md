@@ -85,6 +85,15 @@
 | 多主体围串标与利益冲突排查 | Word 专报 + Excel 台账 + JSON 数据 | 3 家以上主体两两六维穿透、直系/间接/独立分级与公众席位隔离 |
 | 集团对外投资与分支健康度审计 | Word 专报 + Excel 台账 + JSON 数据 | 全量投资存续与异常壳体、控股层级、省份布局、上市系与分支存续 |
 
+**快速查看示例交付物**（更多说明见 [示例总览](examples/README.md)）：
+
+| 示例场景 | 快速查看 |
+| --- | --- |
+| 宁德时代新能源科技股份有限公司 企业大数据报告 | [Word](examples/equity_catl/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel](examples/equity_catl/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON](examples/equity_catl/data.json) · [说明](examples/equity_catl/README.md) |
+| 宁德时代新能源科技股份有限公司 企业大数据报告 | [Word](examples/equity_catl_partner_byd/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel](examples/equity_catl_partner_byd/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON](examples/equity_catl_partner_byd/data.json) · [说明](examples/equity_catl_partner_byd/README.md) |
+| 比亚迪 vs 弗迪电池 vs 宁德时代 — 多主体围串标与隐性利益冲突核查报告 | [Word](examples/equity_conflict_3peers/多主体围串标与利益冲突核查专报_比亚迪_vs_弗迪电池_vs_宁德时代.docx) · [Excel](examples/equity_conflict_3peers/多主体关联冲突核查台账_比亚迪_vs_弗迪电池_vs_宁德时代.xlsx) · [JSON](examples/equity_conflict_3peers/data.json) · [说明](examples/equity_conflict_3peers/README.md) |
+| 比亚迪股份有限公司 — 集团对外投资版图与分支机构健康度审计报告 | [Word](examples/equity_portfolio_byd/集团对外投资与分支健康度审计专报_比亚迪股份有限公司.docx) · [Excel](examples/equity_portfolio_byd/集团对外投资与分支审计台账_比亚迪股份有限公司.xlsx) · [JSON](examples/equity_portfolio_byd/data.json) · [说明](examples/equity_portfolio_byd/README.md) |
+
 ## 💡 使用数据时，请留意
 
 - **持股比例保留原值，不推算间接持股。** 所有登记持股比例均保留公开披露的原始有效精度，不随意四舍五入，也不通过逐层相乘或相减倒算未公开披露的间接持股比例。

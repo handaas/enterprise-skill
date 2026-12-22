@@ -1,0 +1,1408 @@
+{
+  "schema_version": "v3",
+  "report_type": "enterprise_conflict_check",
+  "title": "比亚迪 vs 弗迪电池 vs 宁德时代 — 多主体围串标与隐性利益冲突核查报告",
+  "subject": {
+    "enterprise": "比亚迪 vs 弗迪电池 vs 宁德时代",
+    "entities": [
+      "比亚迪股份有限公司",
+      "弗迪电池有限公司",
+      "宁德时代新能源科技股份有限公司"
+    ],
+    "matchKeyword": "比亚迪股份有限公司、弗迪电池有限公司、宁德时代新能源科技股份有限公司",
+    "keywordType": "name",
+    "match_raw": "比亚迪股份有限公司,弗迪电池有限公司,宁德时代新能源科技股份有限公司",
+    "resolved": true
+  },
+  "abstract": "本次对「比亚迪股份有限公司、弗迪电池有限公司、宁德时代新能源科技股份有限公司」共 3 家主体开展 3 组两两六维关联冲突排查：直接关联 1 组，间接关联 1 组，未发现实质关联 1 组。",
+  "summary": "对「比亚迪股份有限公司、弗迪电池有限公司、宁德时代新能源科技股份有限公司」执行围串标与利益冲突专项核查，直接关联 1 组，间接关联 1 组，未发现实质关联 1 组；另列 7 项共同证券托管记录，并分别列示当前和历史司法记录。",
+  "executive_summary": [
+    "【直接关联核查】1 组企业存在直接关联（比亚迪 ↔ 弗迪电池）：「比亚迪股份有限公司」与「弗迪电池有限公司」有以下直接关联线索：比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实际控制人底层标识一致；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）；另含 3 项公众托管席位（已隔离）。建议根据《中华人民共和国招标投标法实施条例》第三十四条核实是否存在控股、管理关系或单位负责人为同一人。如有关情形得到确认，再按适用规则审查投标资格。",
+    "【间接关联核查】1 组企业存在间接关联线索（比亚迪 ↔ 宁德时代）：「比亚迪股份有限公司」与「宁德时代新能源科技股份有限公司」有以下间接关联线索：共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）。涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。",
+    "【共同托管记录】1 组企业未发现实质关联，另列 7 项共同托管记录：在本次核查范围内，1 组企业未发现实质关联。港股通、中央结算和社保等共同名义持有人共 7 项，相关记录单列，未计入实质共同股东。",
+    "【司法记录核查】失信 0 / 限高 0 · 当前动态与历史旧案已分层：参评 3 家主体累计失信被执行人 0 条、限制高消费 0 条、历史被执行记录合计 61 条（经切分点 2025-12-09 时效核验，已严格区分近12个月新增公告与12个月前历史结案记录）。"
+  ],
+  "executive_highlights": [
+    {
+      "tone": "risk",
+      "tag": "直接关联核查",
+      "title": "1 组企业存在直接关联（比亚迪 ↔ 弗迪电池）",
+      "body": "「比亚迪股份有限公司」与「弗迪电池有限公司」有以下直接关联线索：比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实际控制人底层标识一致；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）；另含 3 项公众托管席位（已隔离）。建议根据《中华人民共和国招标投标法实施条例》第三十四条核实是否存在控股、管理关系或单位负责人为同一人。如有关情形得到确认，再按适用规则审查投标资格。"
+    },
+    {
+      "tone": "warn",
+      "tag": "间接关联核查",
+      "title": "1 组企业存在间接关联线索（比亚迪 ↔ 宁德时代）",
+      "body": "「比亚迪股份有限公司」与「宁德时代新能源科技股份有限公司」有以下间接关联线索：共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）。涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。"
+    },
+    {
+      "tone": "ok",
+      "tag": "共同托管记录",
+      "title": "1 组企业未发现实质关联，另列 7 项共同托管记录",
+      "body": "在本次核查范围内，1 组企业未发现实质关联。港股通、中央结算和社保等共同名义持有人共 7 项，相关记录单列，未计入实质共同股东。"
+    },
+    {
+      "tone": "navy",
+      "tag": "司法记录核查",
+      "title": "失信 0 / 限高 0 · 当前动态与历史旧案已分层",
+      "body": "参评 3 家主体累计失信被执行人 0 条、限制高消费 0 条、历史被执行记录合计 61 条（经切分点 2025-12-09 时效核验，已严格区分近12个月新增公告与12个月前历史结案记录）。"
+    }
+  ],
+  "metrics": [
+    {
+      "label": "参评主体 / 核查对数",
+      "value": "3 家 / 3 组",
+      "hint": "两两全覆盖六维关联冲突排查"
+    },
+    {
+      "label": "发现直接关联",
+      "value": "1 组",
+      "hint": "存在直接控股、同实控人或核心高管交叉，建议复核是否存在参投限制"
+    },
+    {
+      "label": "发现间接关联",
+      "value": "1 组",
+      "hint": "存在共同对外投资或间接股权/园区关联，建议要求出具独立投标声明"
+    },
+    {
+      "label": "未发现实质关联",
+      "value": "1 组",
+      "hint": "未见实质股权、实控人、投资或高管交叉线索"
+    },
+    {
+      "label": "实质共同股东 / 共同投资",
+      "value": "8 名 / 1 家",
+      "hint": "已另行隔离 7 项公众证券托管席位"
+    },
+    {
+      "label": "当前失信与限高",
+      "value": "0 / 0 条",
+      "hint": "司法时效切分点：2025-12-09"
+    }
+  ],
+  "caliber": {
+    "match_target": "比亚迪股份有限公司、弗迪电池有限公司、宁德时代新能源科技股份有限公司",
+    "match_type": "多主体精确名称匹配（3 家）",
+    "data_scope": "本次对「比亚迪股份有限公司、弗迪电池有限公司、宁德时代新能源科技股份有限公司」共 3 家参评主体（合计 3 组两两核查对）执行全维关联穿透，覆盖工商照面、实际控制人标识（entityId）、四级向上股东穿透、全量对外投资、主要人员（humanId）与法定代表人、分支机构地址、近12个月与历史司法涉诉记录及多页公开招投标记录。比亚迪公开标讯来源显示上限 1,000 条，已纳入 150 条，整体总量待核实。",
+    "reference_basis": "国家企业信用信息公示系统公开登记信息、官方实际控制人穿透接口、1–4级股权图谱、公开司法涉诉记录、公开招投标公告，以及《中华人民共和国招标投标法实施条例》第三十四条关于控股、管理关系及单位负责人同一性的合规审查口径。",
+    "limit": "1. 严格比例精度纪律：所有直接与多层股权比例均保留工商或公告接口原始字符串精度，绝不逐层相乘、补零或倒算间接持股比例。 2. 香港中央结算（HKSCC）、全国社保基金等共同名义持有记录单列，未计入实质共同股东。 3. 实际控制人标识与聚集项核验：部分上市公司工商登记股东为「A股股东/境外上市外资股」等聚合项，系统同时比对底层控制人标识（entityId）与穿透链路，确保直系控股关系不被漏检。 4. 涉及投标资格或废标决定，应核对投标人股东名册原件、一致行动协议及书面澄清材料。",
+    "products": [
+      "工商基础信息",
+      "股东及四级股权穿透",
+      "官方实际控制人",
+      "全量对外投资与分支",
+      "主要人员",
+      "司法涉诉时效分层",
+      "多页公开招投标"
+    ]
+  },
+  "risk_dual_track": {
+    "cutoff_date": "2025-12-09",
+    "months": 12,
+    "verdict": "参评主体均无失信/限高红线，存在近12月常规涉诉公告动态（需按主体区分历史陈案）",
+    "current_count": 8,
+    "historical_count": 10,
+    "current_items": [
+      {
+        "category": "比亚迪·裁判文书（近12月）",
+        "count": 4,
+        "label": "近12月新增裁判文书 4 份（最新 2026-09-11）",
+        "severity": "medium"
+      },
+      {
+        "category": "比亚迪·法院公告（近12月）",
+        "count": 10,
+        "label": "近12月新增法院公告 10 条（最新 2026-10-12）",
+        "severity": "medium"
+      },
+      {
+        "category": "比亚迪·开庭公告（当年/近期）",
+        "count": 22,
+        "label": "近期/当年案号开庭公告 22 条（累计总披露 302 条）",
+        "severity": "medium"
+      },
+      {
+        "category": "弗迪电池·法院公告（近12月）",
+        "count": 1,
+        "label": "近12月新增法院公告 1 条（最新 2026-12-02）",
+        "severity": "medium"
+      },
+      {
+        "category": "弗迪电池·开庭公告（当年/近期）",
+        "count": 4,
+        "label": "近期/当年案号开庭公告 4 条（累计总披露 7 条）",
+        "severity": "medium"
+      },
+      {
+        "category": "宁德时代·裁判文书（近12月）",
+        "count": 3,
+        "label": "近12月新增裁判文书 3 份（最新 2026-05-21）",
+        "severity": "medium"
+      },
+      {
+        "category": "宁德时代·法院公告（近12月）",
+        "count": 3,
+        "label": "近12月新增法院公告 3 条（最新 2026-09-28）",
+        "severity": "medium"
+      },
+      {
+        "category": "宁德时代·开庭公告（当年/近期）",
+        "count": 13,
+        "label": "近期/当年案号开庭公告 13 条（累计总披露 232 条）",
+        "severity": "medium"
+      }
+    ],
+    "historical_items": [
+      {
+        "category": "比亚迪·历史被执行人",
+        "count": 50,
+        "label": "12个月前历史被执行 50 条（历史最新 2016-02-03）"
+      },
+      {
+        "category": "比亚迪·历史裁判文书",
+        "count": 46,
+        "label": "12个月前历史裁判文书 46 份（历史最新 2025-07-11）"
+      },
+      {
+        "category": "比亚迪·历史法院公告",
+        "count": 30,
+        "label": "12个月前历史法院公告 30 条"
+      },
+      {
+        "category": "比亚迪·历史开庭公告",
+        "count": 20,
+        "label": "历史年份开庭公告 20 条（按案号年份归类）"
+      },
+      {
+        "category": "弗迪电池·历史裁判文书",
+        "count": 1,
+        "label": "12个月前历史裁判文书 1 份（历史最新 2025-06-19）"
+      },
+      {
+        "category": "弗迪电池·历史开庭公告",
+        "count": 3,
+        "label": "历史年份开庭公告 3 条（按案号年份归类）"
+      },
+      {
+        "category": "宁德时代·历史被执行人",
+        "count": 2,
+        "label": "12个月前历史被执行 2 条（历史最新 2019-07-25）"
+      },
+      {
+        "category": "宁德时代·历史裁判文书",
+        "count": 47,
+        "label": "12个月前历史裁判文书 47 份（历史最新 2025-04-22）"
+      },
+      {
+        "category": "宁德时代·历史法院公告",
+        "count": 44,
+        "label": "12个月前历史法院公告 44 条"
+      },
+      {
+        "category": "宁德时代·历史开庭公告",
+        "count": 36,
+        "label": "历史年份开庭公告 36 条（按案号年份归类）"
+      }
+    ]
+  },
+  "core_analysis": {
+    "scenario_mode": "conflict_check",
+    "conflict_check": {
+      "scenario_mode": "conflict_check",
+      "subject_name": "比亚迪 vs 弗迪电池 vs 宁德时代",
+      "entities": [
+        "比亚迪股份有限公司",
+        "弗迪电池有限公司",
+        "宁德时代新能源科技股份有限公司"
+      ],
+      "short_names": [
+        "比亚迪",
+        "弗迪电池",
+        "宁德时代"
+      ],
+      "profiles": [
+        {
+          "name": "比亚迪股份有限公司",
+          "short_name": "比亚迪",
+          "credit_code": "91440300192317458F",
+          "legal_rep": "王传福",
+          "reg_capital": "人民币 91.1720 亿元",
+          "found_time": "1995-02-10",
+          "oper_status": "营业",
+          "address": "深圳市大鹏新区葵涌街道延安路一号",
+          "phone": "-",
+          "ac_name": "股股东",
+          "ac_display": "公众聚合项（底层ID 2ef74940…）",
+          "ac_id": "2ef749404ea2ec57",
+          "ac_ratio": "59.59942763%",
+          "ac_paths": [
+            "股股东（59.59942763%） → 比亚迪股份有限公司"
+          ],
+          "ac_is_aggregate": true,
+          "holder_count": 12,
+          "invest_count": 109,
+          "invest_upstream_total": 109,
+          "branch_count": 2,
+          "exec_count": 9,
+          "bid_total": null,
+          "bid_fetched": 150,
+          "bid_pages": 3,
+          "lit_current_count": 3,
+          "lit_historical_count": 4,
+          "lit_verdict": "中度关注（存在近12月一般涉诉/公告动态，需核验进展）",
+          "lit_current_flags": "裁判文书（近12月）(4)、法院公告（近12月）(10)、开庭公告（当年/近期）(22)",
+          "lit_historical_flags": "历史被执行人(50)、历史裁判文书(46)、历史法院公告(30)、历史开庭公告(20)",
+          "lit_ed": 0,
+          "lit_limited": 0,
+          "lit_enforcement": 59,
+          "lit_jd": 126,
+          "lit_ca": 265,
+          "lit_kaiting": 302,
+          "dual_risk": {
+            "cutoff_date": "2025-12-09",
+            "months": 12,
+            "verdict": "中度关注（存在近12月一般涉诉/公告动态，需核验进展）",
+            "current_count": 3,
+            "historical_count": 4,
+            "current_items": [
+              {
+                "category": "裁判文书（近12月）",
+                "count": 4,
+                "latest_date": "2026-09-11",
+                "label": "近12月新增裁判文书 4 份（最新 2026-09-11）",
+                "severity": "medium"
+              },
+              {
+                "category": "法院公告（近12月）",
+                "count": 10,
+                "latest_date": "2026-10-12",
+                "label": "近12月新增法院公告 10 条（最新 2026-10-12）",
+                "severity": "medium"
+              },
+              {
+                "category": "开庭公告（当年/近期）",
+                "count": 22,
+                "label": "近期/当年案号开庭公告 22 条（累计总披露 302 条）",
+                "severity": "medium"
+              }
+            ],
+            "historical_items": [
+              {
+                "category": "历史被执行人",
+                "count": 50,
+                "latest_date": "2016-02-03",
+                "label": "12个月前历史被执行 50 条（历史最新 2016-02-03）"
+              },
+              {
+                "category": "历史裁判文书",
+                "count": 46,
+                "latest_date": "2025-07-11",
+                "label": "12个月前历史裁判文书 46 份（历史最新 2025-07-11）"
+              },
+              {
+                "category": "历史法院公告",
+                "count": 30,
+                "latest_date": "2025-11-25",
+                "label": "12个月前历史法院公告 30 条"
+              },
+              {
+                "category": "历史开庭公告",
+                "count": 20,
+                "label": "历史年份开庭公告 20 条（按案号年份归类）"
+              }
+            ],
+            "dimensions": {
+              "enforcement": {
+                "total": 59,
+                "current": 0,
+                "historical": 50,
+                "latest_current": "",
+                "latest_historical": "2016-02-03"
+              },
+              "judgments": {
+                "total": 126,
+                "current": 4,
+                "historical": 46,
+                "latest_current": "2026-09-11",
+                "latest_historical": "2025-07-11"
+              },
+              "court_hearings": {
+                "total": 302,
+                "current": 22,
+                "historical": 20,
+                "by_case_year": true
+              }
+            }
+          },
+          "bid_source_window": 1000
+        },
+        {
+          "name": "弗迪电池有限公司",
+          "short_name": "弗迪电池",
+          "credit_code": "91500120MA619YL986",
+          "legal_rep": "何龙",
+          "reg_capital": "人民币 5.0000 亿元",
+          "found_time": "2020-12-11",
+          "oper_status": "营业",
+          "address": "重庆市璧山区青杠街道虎峰大道8号",
+          "phone": "-",
+          "ac_name": "股股东",
+          "ac_display": "公众聚合项（底层ID 2ef74940…）",
+          "ac_id": "2ef749404ea2ec57",
+          "ac_ratio": "59.59942763%",
+          "ac_paths": [
+            "股股东（59.59942763%） → 比亚迪股份有限公司（100%） → 弗迪电池有限公司"
+          ],
+          "ac_is_aggregate": true,
+          "holder_count": 12,
+          "invest_count": 31,
+          "invest_upstream_total": 31,
+          "branch_count": 1,
+          "exec_count": 1,
+          "bid_total": 14,
+          "bid_fetched": 14,
+          "bid_pages": 1,
+          "lit_current_count": 2,
+          "lit_historical_count": 2,
+          "lit_verdict": "中度关注（存在近12月一般涉诉/公告动态，需核验进展）",
+          "lit_current_flags": "法院公告（近12月）(1)、开庭公告（当年/近期）(4)",
+          "lit_historical_flags": "历史裁判文书(1)、历史开庭公告(3)",
+          "lit_ed": 0,
+          "lit_limited": 0,
+          "lit_enforcement": 0,
+          "lit_jd": 1,
+          "lit_ca": 1,
+          "lit_kaiting": 7,
+          "dual_risk": {
+            "cutoff_date": "2025-12-09",
+            "months": 12,
+            "verdict": "中度关注（存在近12月一般涉诉/公告动态，需核验进展）",
+            "current_count": 2,
+            "historical_count": 2,
+            "current_items": [
+              {
+                "category": "法院公告（近12月）",
+                "count": 1,
+                "latest_date": "2026-12-02",
+                "label": "近12月新增法院公告 1 条（最新 2026-12-02）",
+                "severity": "medium"
+              },
+              {
+                "category": "开庭公告（当年/近期）",
+                "count": 4,
+                "label": "近期/当年案号开庭公告 4 条（累计总披露 7 条）",
+                "severity": "medium"
+              }
+            ],
+            "historical_items": [
+              {
+                "category": "历史裁判文书",
+                "count": 1,
+                "latest_date": "2025-06-19",
+                "label": "12个月前历史裁判文书 1 份（历史最新 2025-06-19）"
+              },
+              {
+                "category": "历史开庭公告",
+                "count": 3,
+                "label": "历史年份开庭公告 3 条（按案号年份归类）"
+              }
+            ],
+            "dimensions": {
+              "judgments": {
+                "total": 1,
+                "current": 0,
+                "historical": 1,
+                "latest_current": "",
+                "latest_historical": "2025-06-19"
+              },
+              "court_hearings": {
+                "total": 7,
+                "current": 4,
+                "historical": 3,
+                "by_case_year": true
+              }
+            }
+          }
+        },
+        {
+          "name": "宁德时代新能源科技股份有限公司",
+          "short_name": "宁德时代",
+          "credit_code": "91350900587527783P",
+          "legal_rep": "曾毓群",
+          "reg_capital": "人民币 45.6361 亿元",
+          "found_time": "2011-12-16",
+          "oper_status": "营业",
+          "address": "福建省宁德市蕉城区漳湾镇新港路2号",
+          "phone": "-",
+          "ac_name": "曾毓群",
+          "ac_display": "曾毓群",
+          "ac_id": "1fa5c15cf3c173af",
+          "ac_ratio": "-",
+          "ac_paths": [
+            "曾毓群（54.99999994%） → 厦门瑞庭投资有限公司 → 宁德时代新能源科技股份有限公司"
+          ],
+          "ac_is_aggregate": false,
+          "holder_count": 22,
+          "invest_count": 163,
+          "invest_upstream_total": 163,
+          "branch_count": 8,
+          "exec_count": 12,
+          "bid_total": 407,
+          "bid_fetched": 150,
+          "bid_pages": 3,
+          "lit_current_count": 3,
+          "lit_historical_count": 4,
+          "lit_verdict": "中度关注（存在近12月一般涉诉/公告动态，需核验进展）",
+          "lit_current_flags": "裁判文书（近12月）(3)、法院公告（近12月）(3)、开庭公告（当年/近期）(13)",
+          "lit_historical_flags": "历史被执行人(2)、历史裁判文书(47)、历史法院公告(44)、历史开庭公告(36)",
+          "lit_ed": 0,
+          "lit_limited": 0,
+          "lit_enforcement": 2,
+          "lit_jd": 97,
+          "lit_ca": 137,
+          "lit_kaiting": 232,
+          "dual_risk": {
+            "cutoff_date": "2025-12-09",
+            "months": 12,
+            "verdict": "中度关注（存在近12月一般涉诉/公告动态，需核验进展）",
+            "current_count": 3,
+            "historical_count": 4,
+            "current_items": [
+              {
+                "category": "裁判文书（近12月）",
+                "count": 3,
+                "latest_date": "2026-05-21",
+                "label": "近12月新增裁判文书 3 份（最新 2026-05-21）",
+                "severity": "medium"
+              },
+              {
+                "category": "法院公告（近12月）",
+                "count": 3,
+                "latest_date": "2026-09-28",
+                "label": "近12月新增法院公告 3 条（最新 2026-09-28）",
+                "severity": "medium"
+              },
+              {
+                "category": "开庭公告（当年/近期）",
+                "count": 13,
+                "label": "近期/当年案号开庭公告 13 条（累计总披露 232 条）",
+                "severity": "medium"
+              }
+            ],
+            "historical_items": [
+              {
+                "category": "历史被执行人",
+                "count": 2,
+                "latest_date": "2019-07-25",
+                "label": "12个月前历史被执行 2 条（历史最新 2019-07-25）"
+              },
+              {
+                "category": "历史裁判文书",
+                "count": 47,
+                "latest_date": "2025-04-22",
+                "label": "12个月前历史裁判文书 47 份（历史最新 2025-04-22）"
+              },
+              {
+                "category": "历史法院公告",
+                "count": 44,
+                "latest_date": "2025-10-28",
+                "label": "12个月前历史法院公告 44 条"
+              },
+              {
+                "category": "历史开庭公告",
+                "count": 36,
+                "label": "历史年份开庭公告 36 条（按案号年份归类）"
+              }
+            ],
+            "dimensions": {
+              "enforcement": {
+                "total": 2,
+                "current": 0,
+                "historical": 2,
+                "latest_current": "",
+                "latest_historical": "2019-07-25"
+              },
+              "judgments": {
+                "total": 97,
+                "current": 3,
+                "historical": 47,
+                "latest_current": "2026-05-21",
+                "latest_historical": "2025-04-22"
+              },
+              "court_hearings": {
+                "total": 232,
+                "current": 13,
+                "historical": 36,
+                "by_case_year": true
+              }
+            }
+          }
+        }
+      ],
+      "pairwise_checks": [
+        {
+          "entity_a": "比亚迪股份有限公司",
+          "entity_b": "弗迪电池有限公司",
+          "short_a": "比亚迪",
+          "short_b": "弗迪电池",
+          "grade_code": "red",
+          "grade_label": "发现直接关联",
+          "hit_dimensions": 5,
+          "same_ac": true,
+          "same_ac_detail": "双方实际控制人底层标识一致（entityId=2ef749404ea2ec57），股权穿透链路归集至同一控制结构（链路：股股东（59.59942763%） → 比亚迪股份有限公司（100%） → 弗迪电池有限公司）",
+          "direct_links": [
+            {
+              "direction": "比亚迪股份有限公司 → 弗迪电池有限公司",
+              "level": 1,
+              "ratio_verbatim": "100%",
+              "relation": "直接控股/持股",
+              "source": "工商登记股东"
+            }
+          ],
+          "subst_shared_holders": [
+            {
+              "shareholder": "吕向阳",
+              "entity_type": "-",
+              "a_ratio": "7.87%",
+              "a_level": 1,
+              "b_ratio": "7.87%",
+              "b_level": 2,
+              "is_public_nominee": false
+            },
+            {
+              "shareholder": "夏佐全",
+              "entity_type": "-",
+              "a_ratio": "2.72%",
+              "a_level": 1,
+              "b_ratio": "2.72%",
+              "b_level": 2,
+              "is_public_nominee": false
+            },
+            {
+              "shareholder": "张炜",
+              "entity_type": "-",
+              "a_ratio": "0.66%",
+              "a_level": 1,
+              "b_ratio": "0.66%",
+              "b_level": 2,
+              "is_public_nominee": false
+            },
+            {
+              "shareholder": "李柯",
+              "entity_type": "-",
+              "a_ratio": "0.36%",
+              "a_level": 1,
+              "b_ratio": "0.36%",
+              "b_level": 2,
+              "is_public_nominee": false
+            },
+            {
+              "shareholder": "比亚迪股份有限公司-2025年员工持股计划",
+              "entity_type": "-",
+              "a_ratio": "0.3551%",
+              "a_level": 1,
+              "b_ratio": "0.3551%",
+              "b_level": 2,
+              "is_public_nominee": false
+            },
+            {
+              "shareholder": "王传福",
+              "entity_type": "-",
+              "a_ratio": "16.9%",
+              "a_level": 1,
+              "b_ratio": "16.9%",
+              "b_level": 2,
+              "is_public_nominee": false
+            },
+            {
+              "shareholder": "王念强",
+              "entity_type": "-",
+              "a_ratio": "0.6%",
+              "a_level": 1,
+              "b_ratio": "0.6%",
+              "b_level": 2,
+              "is_public_nominee": false
+            },
+            {
+              "shareholder": "融捷投资控股集团有限公司",
+              "entity_type": "enterprise",
+              "a_ratio": "5.11%",
+              "a_level": 1,
+              "b_ratio": "5.11%",
+              "b_level": 2,
+              "is_public_nominee": false
+            }
+          ],
+          "nominee_shared_holders": [
+            {
+              "shareholder": "HKSCC NOMINEES LIMITED",
+              "entity_type": "-",
+              "a_ratio": "40.38%",
+              "a_level": 1,
+              "b_ratio": "40.38%",
+              "b_level": 2,
+              "is_public_nominee": true
+            },
+            {
+              "shareholder": "全国社保基金一一四组合",
+              "entity_type": "-",
+              "a_ratio": "0.6%",
+              "a_level": 1,
+              "b_ratio": "0.6%",
+              "b_level": 2,
+              "is_public_nominee": true
+            },
+            {
+              "shareholder": "香港中央结算有限公司",
+              "entity_type": "-",
+              "a_ratio": "1.99%",
+              "a_level": 1,
+              "b_ratio": "1.99%",
+              "b_level": 2,
+              "is_public_nominee": true
+            }
+          ],
+          "cross_executives": [
+            {
+              "person": "何龙",
+              "match_basis": "关联子公司法代交叉线索",
+              "is_verified_direct": false,
+              "a_role": "任比亚迪下属企业法代：深圳市比亚迪锂电池有限公司、弗迪电池有限公司、上海比亚迪有限公司",
+              "b_role": "法定代表人"
+            }
+          ],
+          "shared_investments": [],
+          "address_phone_clues": [
+            "比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）"
+          ],
+          "shared_buyers": [],
+          "evidence_summary": "比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实际控制人底层标识一致；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）；另含 3 项公众托管席位（已隔离）",
+          "compliance_action": "建议根据《中华人民共和国招标投标法实施条例》第三十四条核实是否存在控股、管理关系或单位负责人为同一人。如有关情形得到确认，再按适用规则审查投标资格。"
+        },
+        {
+          "entity_a": "比亚迪股份有限公司",
+          "entity_b": "宁德时代新能源科技股份有限公司",
+          "short_a": "比亚迪",
+          "short_b": "宁德时代",
+          "grade_code": "yellow",
+          "grade_label": "发现间接关联",
+          "hit_dimensions": 1,
+          "same_ac": false,
+          "same_ac_detail": "分属不同控制结构（比亚迪：公众聚合项（底层ID 2ef74940…） vs 宁德时代：曾毓群）",
+          "direct_links": [],
+          "subst_shared_holders": [],
+          "nominee_shared_holders": [
+            {
+              "shareholder": "HKSCC NOMINEES LIMITED",
+              "entity_type": "-",
+              "a_ratio": "40.38%",
+              "a_level": 1,
+              "b_ratio": "4.72%",
+              "b_level": 1,
+              "is_public_nominee": true
+            },
+            {
+              "shareholder": "香港中央结算有限公司",
+              "entity_type": "-",
+              "a_ratio": "1.99%",
+              "a_level": 1,
+              "b_ratio": "17.3%",
+              "b_level": 1,
+              "is_public_nominee": true
+            }
+          ],
+          "cross_executives": [],
+          "shared_investments": [
+            {
+              "investee": "湖南裕能新能源电池材料股份有限公司",
+              "status": "存续(在营、开业、在册)",
+              "capital": "-",
+              "a_ratio": "-",
+              "b_ratio": "-",
+              "stock_types": "A股"
+            }
+          ],
+          "address_phone_clues": [],
+          "shared_buyers": [],
+          "evidence_summary": "共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）",
+          "compliance_action": "涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。"
+        },
+        {
+          "entity_a": "弗迪电池有限公司",
+          "entity_b": "宁德时代新能源科技股份有限公司",
+          "short_a": "弗迪电池",
+          "short_b": "宁德时代",
+          "grade_code": "green",
+          "grade_label": "未发现实质关联",
+          "hit_dimensions": 0,
+          "same_ac": false,
+          "same_ac_detail": "分属不同控制结构（弗迪电池：公众聚合项（底层ID 2ef74940…） vs 宁德时代：曾毓群）",
+          "direct_links": [],
+          "subst_shared_holders": [],
+          "nominee_shared_holders": [
+            {
+              "shareholder": "HKSCC NOMINEES LIMITED",
+              "entity_type": "-",
+              "a_ratio": "40.38%",
+              "a_level": 2,
+              "b_ratio": "4.72%",
+              "b_level": 1,
+              "is_public_nominee": true
+            },
+            {
+              "shareholder": "香港中央结算有限公司",
+              "entity_type": "-",
+              "a_ratio": "1.99%",
+              "a_level": 2,
+              "b_ratio": "17.3%",
+              "b_level": 1,
+              "is_public_nominee": true
+            }
+          ],
+          "cross_executives": [],
+          "shared_investments": [],
+          "address_phone_clues": [],
+          "shared_buyers": [],
+          "evidence_summary": "仅存在 2 项公众证券托管席位交集（已隔离，非实质关联）",
+          "compliance_action": "在在已查工商登记、实际控制人、四级股东、对外投资及董监高记录中未发现实质关联，建议按常规流程复核。"
+        }
+      ],
+      "kpis": {
+        "entity_count": 3,
+        "pair_count": 3,
+        "red_count": 1,
+        "yellow_count": 1,
+        "green_count": 1,
+        "direct_links": 1,
+        "subst_shared_holders": 8,
+        "nominee_shared_holders": 7,
+        "cross_executives": 1,
+        "shared_investments": 1,
+        "address_phone_clues": 1
+      },
+      "charts": {
+        "grade_donut": {
+          "type": "pie",
+          "donut": true,
+          "data": [
+            {
+              "name": "发现直接关联",
+              "value": 1
+            },
+            {
+              "name": "发现间接关联",
+              "value": 1
+            },
+            {
+              "name": "未发现实质关联",
+              "value": 1
+            }
+          ]
+        },
+        "pair_hits_bar": {
+          "type": "bar",
+          "orient": "h",
+          "names": [
+            "比亚迪↔弗迪电池",
+            "比亚迪↔宁德时代",
+            "弗迪电池↔宁德时代"
+          ],
+          "values": [
+            5,
+            1,
+            0
+          ]
+        },
+        "entity_scale_bar": {
+          "type": "bar",
+          "names": [
+            "比亚迪",
+            "弗迪电池",
+            "宁德时代"
+          ],
+          "series": [
+            {
+              "name": "对外投资(家)",
+              "data": [
+                109,
+                31,
+                163
+              ],
+              "color": "#0b5ca8"
+            },
+            {
+              "name": "公开标讯已采数",
+              "data": [
+                150,
+                14,
+                150
+              ],
+              "color": "#0284c7"
+            }
+          ]
+        },
+        "risk_dual_bar": {
+          "type": "bar",
+          "names": [
+            "比亚迪",
+            "弗迪电池",
+            "宁德时代"
+          ],
+          "series": [
+            {
+              "name": "当前/近12月动态项",
+              "data": [
+                3,
+                2,
+                3
+              ],
+              "color": "#dc2626"
+            },
+            {
+              "name": "12个月前历史风险项",
+              "data": [
+                4,
+                2,
+                4
+              ],
+              "color": "#64748b"
+            }
+          ]
+        }
+      },
+      "executive_highlights": [
+        {
+          "tone": "risk",
+          "tag": "直接关联核查",
+          "title": "1 组企业存在直接关联（比亚迪 ↔ 弗迪电池）",
+          "body": "「比亚迪股份有限公司」与「弗迪电池有限公司」有以下直接关联线索：比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实际控制人底层标识一致；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）；另含 3 项公众托管席位（已隔离）。建议根据《中华人民共和国招标投标法实施条例》第三十四条核实是否存在控股、管理关系或单位负责人为同一人。如有关情形得到确认，再按适用规则审查投标资格。"
+        },
+        {
+          "tone": "warn",
+          "tag": "间接关联核查",
+          "title": "1 组企业存在间接关联线索（比亚迪 ↔ 宁德时代）",
+          "body": "「比亚迪股份有限公司」与「宁德时代新能源科技股份有限公司」有以下间接关联线索：共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）。涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。"
+        },
+        {
+          "tone": "ok",
+          "tag": "共同托管记录",
+          "title": "1 组企业未发现实质关联，另列 7 项共同托管记录",
+          "body": "在本次核查范围内，1 组企业未发现实质关联。港股通、中央结算和社保等共同名义持有人共 7 项，相关记录单列，未计入实质共同股东。"
+        },
+        {
+          "tone": "navy",
+          "tag": "司法记录核查",
+          "title": "失信 0 / 限高 0 · 当前动态与历史旧案已分层",
+          "body": "参评 3 家主体累计失信被执行人 0 条、限制高消费 0 条、历史被执行记录合计 61 条（经切分点 2025-12-09 时效核验，已严格区分近12个月新增公告与12个月前历史结案记录）。"
+        }
+      ],
+      "caliber_formal": {
+        "data_scope": "本次对「比亚迪股份有限公司、弗迪电池有限公司、宁德时代新能源科技股份有限公司」共 3 家参评主体（合计 3 组两两核查对）执行全维关联穿透，覆盖工商照面、实际控制人标识（entityId）、四级向上股东穿透、全量对外投资、主要人员（humanId）与法定代表人、分支机构地址、近12个月与历史司法涉诉记录及多页公开招投标记录。比亚迪公开标讯来源显示上限 1,000 条，已纳入 150 条，整体总量待核实。",
+        "reference_basis": "国家企业信用信息公示系统公开登记信息、官方实际控制人穿透接口、1–4级股权图谱、公开司法涉诉记录、公开招投标公告，以及《中华人民共和国招标投标法实施条例》第三十四条关于控股、管理关系及单位负责人同一性的合规审查口径。",
+        "attention_points": [
+          "严格比例精度纪律：所有直接与多层股权比例均保留工商或公告接口原始字符串精度，绝不逐层相乘、补零或倒算间接持股比例。",
+          "香港中央结算（HKSCC）、全国社保基金等共同名义持有记录单列，未计入实质共同股东。",
+          "实际控制人标识与聚集项核验：部分上市公司工商登记股东为「A股股东/境外上市外资股」等聚合项，系统同时比对底层控制人标识（entityId）与穿透链路，确保直系控股关系不被漏检。",
+          "涉及投标资格或废标决定，应核对投标人股东名册原件、一致行动协议及书面澄清材料。"
+        ],
+        "attention_text": "1. 严格比例精度纪律：所有直接与多层股权比例均保留工商或公告接口原始字符串精度，绝不逐层相乘、补零或倒算间接持股比例。 2. 香港中央结算（HKSCC）、全国社保基金等共同名义持有记录单列，未计入实质共同股东。 3. 实际控制人标识与聚集项核验：部分上市公司工商登记股东为「A股股东/境外上市外资股」等聚合项，系统同时比对底层控制人标识（entityId）与穿透链路，确保直系控股关系不被漏检。 4. 涉及投标资格或废标决定，应核对投标人股东名册原件、一致行动协议及书面澄清材料。"
+      },
+      "data_hygiene": {
+        "raw_records": 171,
+        "dedup_removed": 0,
+        "clean_records": 171,
+        "anomaly_count": 0,
+        "anomalies": [],
+        "datasets": [
+          {
+            "dataset": "比亚迪股东",
+            "raw_count": 2,
+            "dedup_removed": 0,
+            "clean_count": 2,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "比亚迪投资",
+            "raw_count": 50,
+            "dedup_removed": 0,
+            "clean_count": 50,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "比亚迪分支",
+            "raw_count": 2,
+            "dedup_removed": 0,
+            "clean_count": 2,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "比亚迪人员",
+            "raw_count": 9,
+            "dedup_removed": 0,
+            "clean_count": 9,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "弗迪电池股东",
+            "raw_count": 1,
+            "dedup_removed": 0,
+            "clean_count": 1,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "弗迪电池投资",
+            "raw_count": 31,
+            "dedup_removed": 0,
+            "clean_count": 31,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "弗迪电池分支",
+            "raw_count": 1,
+            "dedup_removed": 0,
+            "clean_count": 1,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "弗迪电池人员",
+            "raw_count": 0,
+            "dedup_removed": 0,
+            "clean_count": 0,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "宁德时代股东",
+            "raw_count": 5,
+            "dedup_removed": 0,
+            "clean_count": 5,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "宁德时代投资",
+            "raw_count": 50,
+            "dedup_removed": 0,
+            "clean_count": 50,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "宁德时代分支",
+            "raw_count": 8,
+            "dedup_removed": 0,
+            "clean_count": 8,
+            "anomaly_count": 0,
+            "anomalies": []
+          },
+          {
+            "dataset": "宁德时代人员",
+            "raw_count": 12,
+            "dedup_removed": 0,
+            "clean_count": 12,
+            "anomaly_count": 0,
+            "anomalies": []
+          }
+        ],
+        "summary_text": "核查工商原始明细 171 条，清洗后有效 171 条。",
+        "findings_and_actions": [
+          {
+            "问题类型": "公众名义持有人隔离降噪",
+            "发现情况": "在 3 家主体的四级股东交集中检出 7 项二级市场公共托管/公募席位（如 HKSCC、香港中央结算等）。",
+            "处理方式": "名义托管与实质自然人、企业或合伙股东分别列示，未计入实质共同股东。"
+          },
+          {
+            "问题类型": "四级图谱与对外投资全量融合",
+            "发现情况": "单次对外投资列表接口存在每页 50 条上限，直接比对可能漏检尾部共同投资标的。",
+            "处理方式": "已将四级股权穿透图谱返回的全量对外投资清单与对外投资详情表按企业主键融合去重，确保共同投资标的零遗漏。"
+          },
+          {
+            "问题类型": "司法风险当前态与历史态剥离",
+            "发现情况": "参评主体合计存在 61 条历史被执行及多条历史文书记录，若不做时间切分易误导为当前履约高危。",
+            "处理方式": "已按 12 个月窗口（切分点 2025-12-09）严格拆分近12个月/存续风险与12个月前历史结案记录。"
+          }
+        ]
+      },
+      "ratio_discipline_note": "所有直接持股及多级出资比例均严格保留接口原值精度，不进行逐层相乘、四舍五入或倒算间接比例。"
+    },
+    "sections": [
+      {
+        "key": "conflict_check",
+        "title": "多主体关联冲突核查",
+        "kind": "custom"
+      }
+    ]
+  },
+  "representative_records": [
+    {
+      "核查对": "比亚迪 ↔ 弗迪电池",
+      "风险等级": "发现直接关联",
+      "命中维数": 5,
+      "核心证据": "比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实际控制人底层标识一致；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）；另含 3 项公众托管席位（已隔离）"
+    },
+    {
+      "核查对": "比亚迪 ↔ 宁德时代",
+      "风险等级": "发现间接关联",
+      "命中维数": 1,
+      "核心证据": "共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）"
+    },
+    {
+      "核查对": "弗迪电池 ↔ 宁德时代",
+      "风险等级": "未发现实质关联",
+      "命中维数": 0,
+      "核心证据": "仅存在 2 项公众证券托管席位交集（已隔离，非实质关联）"
+    }
+  ],
+  "insights": [
+    {
+      "feature": "[直接关联核查] 1 组企业存在直接关联（比亚迪 ↔ 弗迪电池）",
+      "evidence": "「比亚迪股份有限公司」与「弗迪电池有限公司」有以下直接关联线索：比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实际控制人底层标识一致；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）；另含 3 项公众托管席位（已隔离）。建议根据《中华人民共和国招标投标法实施条例》第三十四条核实是否存在控股、管理关系或单位负责人为同一人。如有关情形得到确认，再按适用规则审查投标资格。",
+      "interpretation": "「比亚迪股份有限公司」与「弗迪电池有限公司」有以下直接关联线索：比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实际控制人底层标识一致；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）；另含 3 项公众托管席位（已隔离）。建议根据《中华人民共和国招标投标法实施条例》第三十四条核实是否存在控股、管理关系或单位负责人为同一人。如有关情形得到确认，再按适用规则审查投标资格。"
+    },
+    {
+      "feature": "[间接关联核查] 1 组企业存在间接关联线索（比亚迪 ↔ 宁德时代）",
+      "evidence": "「比亚迪股份有限公司」与「宁德时代新能源科技股份有限公司」有以下间接关联线索：共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）。涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。",
+      "interpretation": "「比亚迪股份有限公司」与「宁德时代新能源科技股份有限公司」有以下间接关联线索：共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）。涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。"
+    },
+    {
+      "feature": "[共同托管记录] 1 组企业未发现实质关联，另列 7 项共同托管记录",
+      "evidence": "在本次核查范围内，1 组企业未发现实质关联。港股通、中央结算和社保等共同名义持有人共 7 项，相关记录单列，未计入实质共同股东。",
+      "interpretation": "在本次核查范围内，1 组企业未发现实质关联。港股通、中央结算和社保等共同名义持有人共 7 项，相关记录单列，未计入实质共同股东。"
+    },
+    {
+      "feature": "[司法记录核查] 失信 0 / 限高 0 · 当前动态与历史旧案已分层",
+      "evidence": "参评 3 家主体累计失信被执行人 0 条、限制高消费 0 条、历史被执行记录合计 61 条（经切分点 2025-12-09 时效核验，已严格区分近12个月新增公告与12个月前历史结案记录）。",
+      "interpretation": "参评 3 家主体累计失信被执行人 0 条、限制高消费 0 条、历史被执行记录合计 61 条（经切分点 2025-12-09 时效核验，已严格区分近12个月新增公告与12个月前历史结案记录）。"
+    }
+  ],
+  "data_source": {
+    "mcp_server": "enterprise-mcp-server",
+    "scenario_mode": "conflict_check",
+    "products": [
+      {
+        "name": "工商基础信息/股东/投资/分支/主要人员",
+        "product_id": "66dbccbec7a7e3460f5e613f"
+      },
+      {
+        "name": "实际控制人与四级股权穿透图谱",
+        "product_id": "669fa54f750987876317b308"
+      },
+      {
+        "name": "企业法律诉讼风险与公开招投标",
+        "product_id": "66bb1aa834d3cd3e43928163"
+      }
+    ],
+    "generated_at": "2026-12-09T00:56:14+08:00",
+    "dry_run": false,
+    "pagination": {
+      "比亚迪对外投资": {
+        "fetched": 109,
+        "total": 109
+      },
+      "比亚迪公开标讯": {
+        "fetched": 150,
+        "total": null,
+        "pages_fetched": 3,
+        "display_limit": 1000,
+        "limit_reached": true,
+        "visible_total": 1000,
+        "source_window": 1000,
+        "rows_scanned": 150,
+        "upstream_total": null,
+        "latest_total": null,
+        "remaining_rows": null,
+        "source_exhausted": false,
+        "stop_reason": "capped_total"
+      },
+      "弗迪电池对外投资": {
+        "fetched": 31,
+        "total": 31
+      },
+      "弗迪电池公开标讯": {
+        "fetched": 14,
+        "total": 14,
+        "pages_fetched": 1
+      },
+      "宁德时代对外投资": {
+        "fetched": 163,
+        "total": 163
+      },
+      "宁德时代公开标讯": {
+        "fetched": 150,
+        "total": 407,
+        "pages_fetched": 3
+      }
+    },
+    "data_hygiene": {
+      "raw_records": 171,
+      "dedup_removed": 0,
+      "clean_records": 171,
+      "anomaly_count": 0,
+      "anomalies": [],
+      "datasets": [
+        {
+          "dataset": "比亚迪股东",
+          "raw_count": 2,
+          "dedup_removed": 0,
+          "clean_count": 2,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "比亚迪投资",
+          "raw_count": 50,
+          "dedup_removed": 0,
+          "clean_count": 50,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "比亚迪分支",
+          "raw_count": 2,
+          "dedup_removed": 0,
+          "clean_count": 2,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "比亚迪人员",
+          "raw_count": 9,
+          "dedup_removed": 0,
+          "clean_count": 9,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "弗迪电池股东",
+          "raw_count": 1,
+          "dedup_removed": 0,
+          "clean_count": 1,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "弗迪电池投资",
+          "raw_count": 31,
+          "dedup_removed": 0,
+          "clean_count": 31,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "弗迪电池分支",
+          "raw_count": 1,
+          "dedup_removed": 0,
+          "clean_count": 1,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "弗迪电池人员",
+          "raw_count": 0,
+          "dedup_removed": 0,
+          "clean_count": 0,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "宁德时代股东",
+          "raw_count": 5,
+          "dedup_removed": 0,
+          "clean_count": 5,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "宁德时代投资",
+          "raw_count": 50,
+          "dedup_removed": 0,
+          "clean_count": 50,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "宁德时代分支",
+          "raw_count": 8,
+          "dedup_removed": 0,
+          "clean_count": 8,
+          "anomaly_count": 0,
+          "anomalies": []
+        },
+        {
+          "dataset": "宁德时代人员",
+          "raw_count": 12,
+          "dedup_removed": 0,
+          "clean_count": 12,
+          "anomaly_count": 0,
+          "anomalies": []
+        }
+      ],
+      "summary_text": "核查工商原始明细 171 条，清洗后有效 171 条。",
+      "findings_and_actions": [
+        {
+          "问题类型": "公众名义持有人隔离降噪",
+          "发现情况": "在 3 家主体的四级股东交集中检出 7 项二级市场公共托管/公募席位（如 HKSCC、香港中央结算等）。",
+          "处理方式": "名义托管与实质自然人、企业或合伙股东分别列示，未计入实质共同股东。"
+        },
+        {
+          "问题类型": "四级图谱与对外投资全量融合",
+          "发现情况": "单次对外投资列表接口存在每页 50 条上限，直接比对可能漏检尾部共同投资标的。",
+          "处理方式": "已将四级股权穿透图谱返回的全量对外投资清单与对外投资详情表按企业主键融合去重，确保共同投资标的零遗漏。"
+        },
+        {
+          "问题类型": "司法风险当前态与历史态剥离",
+          "发现情况": "参评主体合计存在 61 条历史被执行及多条历史文书记录，若不做时间切分易误导为当前履约高危。",
+          "处理方式": "已按 12 个月窗口（切分点 2025-12-09）严格拆分近12个月/存续风险与12个月前历史结案记录。"
+        }
+      ]
+    },
+    "enabled_modules": {
+      "conflict_check_enabled": true
+    },
+    "quality_report": {
+      "total_sections": 6,
+      "populated_sections": 6,
+      "empty_sections": 0,
+      "coverage_pct": 100,
+      "section_coverage_pct": 100,
+      "detail_coverage": [
+        {
+          "scope": "比亚迪对外投资",
+          "fetched": 109,
+          "total": 109,
+          "pct": 100.0,
+          "status": "complete"
+        },
+        {
+          "scope": "比亚迪公开标讯",
+          "fetched": 150,
+          "total": null,
+          "pct": null,
+          "status": "unknown"
+        },
+        {
+          "scope": "弗迪电池对外投资",
+          "fetched": 31,
+          "total": 31,
+          "pct": 100.0,
+          "status": "complete"
+        },
+        {
+          "scope": "弗迪电池公开标讯",
+          "fetched": 14,
+          "total": 14,
+          "pct": 100.0,
+          "status": "complete"
+        },
+        {
+          "scope": "宁德时代对外投资",
+          "fetched": 163,
+          "total": 163,
+          "pct": 100.0,
+          "status": "complete"
+        },
+        {
+          "scope": "宁德时代公开标讯",
+          "fetched": 150,
+          "total": 407,
+          "pct": 36.86,
+          "status": "partial"
+        }
+      ],
+      "field_completeness": {
+        "basis": "代表记录",
+        "filled": 12,
+        "slots": 12,
+        "pct": 100.0
+      },
+      "scope_note": "章节覆盖 6/6 · 明细采集 宁德时代公开标讯 150/407，按样本解读 · 1 项明细总量未知 · 代表记录字段完整率约 100%（12/12）"
+    },
+    "call_usage": {
+      "scope": "not_recorded",
+      "executed_requests": null,
+      "reused_requests": null
+    }
+  },
+  "deliverables": [
+    {
+      "kind": "docx",
+      "title": "多主体围串标与利益冲突核查专报（Word可编辑）",
+      "path": "多主体围串标与利益冲突核查专报_比亚迪_vs_弗迪电池_vs_宁德时代.docx"
+    },
+    {
+      "kind": "xlsx",
+      "title": "多主体关联冲突核查台账（Excel台账）",
+      "path": "多主体关联冲突核查台账_比亚迪_vs_弗迪电池_vs_宁德时代.xlsx"
+    },
+    {
+      "kind": "data_json",
+      "title": "结构化分析数据包",
+      "path": "data.json"
+    }
+  ],
+  "data_insights": [
+    {
+      "topic": "关联关系穿透",
+      "evidence": "直接关联对为 1 组，间接关联对为 1 组",
+      "conclusion": "直接和间接关联应分开复核，按登记变更日比对共同股东与实际控制人的任职区间",
+      "tag": "核查重点",
+      "tone": "info",
+      "sentence": "直接关联对为 1 组，间接关联对为 1 组。直接和间接关联应分开复核，按登记变更日比对共同股东与实际控制人的任职区间。",
+      "index": "01",
+      "scope_note": "章节覆盖 6/6 · 明细采集 宁德时代公开标讯 150/407，按样本解读 · 1 项明细总量未知 · 代表记录字段完整率约 100%（12/12）"
+    },
+    {
+      "topic": "1 组企业存在直接关联（比亚迪 ↔ 弗迪电池）",
+      "tag": "直接关联核查",
+      "tone": "info",
+      "evidence": "「比亚迪股份有限公司」与「弗迪电池有限公司」有以下直接关联线索：比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）。",
+      "conclusion": "实际控制人底层标识一致；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）。",
+      "index": "02",
+      "sentence": "「比亚迪股份有限公司」与「弗迪电池有限公司」有以下直接关联线索：比亚迪股份有限公司 → 弗迪电池有限公司(100%)；实质共同股东 8 名（如吕向阳、夏佐全、张炜）；董监高/法代交叉线索 1 项（如何龙）。实际控制人底层标识一致；比亚迪总部与弗迪电池分支「弗迪电池有限公司葵涌分公司」位于同一街道片区（深圳市大鹏新区葵涌街道）。"
+    },
+    {
+      "topic": "1 组企业存在间接关联线索（比亚迪 ↔ 宁德时代）",
+      "tag": "间接关联核查",
+      "tone": "warn",
+      "evidence": "「比亚迪股份有限公司」与「宁德时代新能源科技股份有限公司」有以下间接关联线索：共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）。",
+      "conclusion": "涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。",
+      "index": "03",
+      "sentence": "「比亚迪股份有限公司」与「宁德时代新能源科技股份有限公司」有以下间接关联线索：共同对外投资 1 家（如湖南裕能新能源电池材料股份有限公司）；另含 2 项公众托管席位（已隔离）。涉及联合采购或同标段评审时，建议核对共同投资等关联线索，并要求双方出具独立投标及无利益冲突的书面说明。"
+    },
+    {
+      "topic": "1 组企业未发现实质关联，另列 7 项共同托管记录",
+      "tag": "共同托管记录",
+      "tone": "info",
+      "evidence": "在本次核查范围内，1 组企业未发现实质关联；港股通、中央结算和社保等共同名义持有人共 7 项，相关记录单列，未计入实质共同股东。",
+      "conclusion": "按登记时间核对实际控制人与共同股东，区分公众托管席位和实际持股。",
+      "index": "04",
+      "sentence": "在本次核查范围内，1 组企业未发现实质关联；港股通、中央结算和社保等共同名义持有人共 7 项，相关记录单列，未计入实质共同股东。按登记时间核对实际控制人与共同股东，区分公众托管席位和实际持股。"
+    },
+    {
+      "topic": "当前与历史风险记录",
+      "tag": "风险记录待核",
+      "tone": "warn",
+      "evidence": "近 12 个月核查起点为 2025-12-09。当前存续或近 12 个月新增的风险事项 8 类（近12月新增裁判文书 4 份（最新 2026-09-11）、近12月新增法院公告 10 条（最新 2026-10-12）、近期/当年案号开庭公告 22 条（累计总披露 302 条）），历史风险记录 10 类（12个月前历史被执行 50 条（历史最新 2016-02-03）、12个月前历史裁判文书 46 份（历史最新 2025-07-11）、12个月前历史法院公告 30 条）。",
+      "conclusion": "先按案号区分在办与历史事项，再核对涉案金额、履行状态与本次合作的关联。",
+      "index": "05",
+      "sentence": "近 12 个月核查起点为 2025-12-09。当前存续或近 12 个月新增的风险事项 8 类（近12月新增裁判文书 4 份（最新 2026-09-11）、近12月新增法院公告 10 条（最新 2026-10-12）、近期/当年案号开庭公告 22 条（累计总披露 302 条）），历史风险记录 10 类（12个月前历史被执行 50 条（历史最新 2016-02-03）、12个月前历史裁判文书 46 份（历史最新 2025-07-11）、12个月前历史法院公告 30 条）。先按案号区分在办与历史事项，再核对涉案金额、履行状态与本次合作的关联。"
+    }
+  ],
+  "decision_evidence": [
+    {
+      "topic": "关联关系穿透",
+      "evidence": "直接关联对为 1 组，间接关联对为 1 组",
+      "conclusion": "直接和间接关联应分开复核，按登记变更日比对共同股东与实际控制人的任职区间",
+      "tag": "核查重点",
+      "tone": "info",
+      "sentence": "直接关联对为 1 组，间接关联对为 1 组。直接和间接关联应分开复核，按登记变更日比对共同股东与实际控制人的任职区间。"
+    }
+  ]
+}

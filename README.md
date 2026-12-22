@@ -122,15 +122,28 @@ python3 enterprise-skill/scripts/verify_gate.py enterprise-skill/output/equity_c
 | 多主体围串标核查（`conflict_check`） | `多主体围串标与利益冲突核查专报_<主题>.docx`（含冲突拓扑与 5 张高清图表） | `多主体关联冲突核查台账_<主题>.xlsx`（5 表） | `data.json` |
 | 集团对外投资审计（`portfolio`） | `集团对外投资与分支健康度审计专报_<主体>.docx`（含 4 张高清结构图表） | `集团对外投资与分支审计台账_<主体>.xlsx`（7 表） | `data.json` |
 
+### 快速查看示例交付物
+
+全部业务场景示例成品已整理在 [examples/README.md](examples/README.md)，点击下方链接可直接快速查看：
+
+| 示例场景 | 模式 | 快速查看 |
+| --- | --- | --- |
+| 宁德时代新能源科技股份有限公司 企业大数据报告 | `enterprise` | [Word](examples/equity_catl/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel](examples/equity_catl/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON](examples/equity_catl/data.json) · [说明](examples/equity_catl/README.md) |
+| 宁德时代新能源科技股份有限公司 企业大数据报告 | `enterprise` | [Word](examples/equity_catl_partner_byd/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel](examples/equity_catl_partner_byd/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON](examples/equity_catl_partner_byd/data.json) · [说明](examples/equity_catl_partner_byd/README.md) |
+| 比亚迪 vs 弗迪电池 vs 宁德时代 — 多主体围串标与隐性利益冲突核查报告 | `conflict_check` | [Word](examples/equity_conflict_3peers/多主体围串标与利益冲突核查专报_比亚迪_vs_弗迪电池_vs_宁德时代.docx) · [Excel](examples/equity_conflict_3peers/多主体关联冲突核查台账_比亚迪_vs_弗迪电池_vs_宁德时代.xlsx) · [JSON](examples/equity_conflict_3peers/data.json) · [说明](examples/equity_conflict_3peers/README.md) |
+| 比亚迪股份有限公司 — 集团对外投资版图与分支机构健康度审计报告 | `portfolio` | [Word](examples/equity_portfolio_byd/集团对外投资与分支健康度审计专报_比亚迪股份有限公司.docx) · [Excel](examples/equity_portfolio_byd/集团对外投资与分支审计台账_比亚迪股份有限公司.xlsx) · [JSON](examples/equity_portfolio_byd/data.json) · [说明](examples/equity_portfolio_byd/README.md) |
+
 ## 目录结构与延伸阅读
 
 ```text
 enterprise-skill/
 ├── README.md                      # 安装、配置与使用指南
+├── PRODUCT_README.md              # 面向业务用户的产品介绍与场景说明
 ├── SKILL.md                       # 智能体使用契约、场景路由与写作规范
 ├── requirements.txt               # 本 Skill 独立运行依赖
 ├── agents/openai.yaml             # 智能体元数据定义
 ├── assets/config.example.json     # 脱敏示例配置
+├── examples/                      # 业务场景示例交付物与说明（见 examples/README.md）
 ├── references/
 │   ├── deliverable-spec.md        # 交付物规格说明
 │   └── mcp-tools-reference.md     # MCP 工具参考 — enterprise-mcp-server
@@ -145,5 +158,7 @@ enterprise-skill/
 ```
 
 - [使用流程、意图路由与执行契约（SKILL.md）](SKILL.md)
+- [产品介绍与业务场景说明（PRODUCT_README.md）](PRODUCT_README.md)
+- [业务场景示例交付物总览（examples/README.md）](examples/README.md)
 - [交付物规格说明（`enterprise-skill`）](references/deliverable-spec.md)
 - [MCP 工具参考 — enterprise-mcp-server](references/mcp-tools-reference.md)
