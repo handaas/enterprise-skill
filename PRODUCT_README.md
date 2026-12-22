@@ -22,16 +22,39 @@
 
 输入企业工商全称效果最准确；如只记得简称，系统会尝试匹配补全。多主体核查直接列出 3 家及以上的企业全称即可；双主体核查写明“核查 A 和 B 的隐性关联”。
 
-## 🧭 六个方向，按业务问题选用
+## 🧭 使用场景：怎么提问，能得到什么
 
-| 您想知道 | 可以查看 | 适合用在 |
-| --- | --- | --- |
-| 👤 谁是企业真正的实际控制人？ | 官方实控人、控制链路、向上多级股东与原值披露持股比例 | 反洗钱受益所有人核查、授信与尽调准入 |
-| 🔗 两家表面无关的公司暗中有关联吗？ | 实控人、直接持股、共同股东、共同投资与董监高/法代交叉 | 关联交易审查、客户/供应商背景核验 |
-| ⚖️ 多家投标方是否存在围串标嫌疑？ | 两两六维关联矩阵、直系/间接/独立分层与公众托管席位隔离 | 招投标评审前置排查、利益冲突回避审查 |
-| 🏛️ 集团旗下上百家子公司是否健康？ | 全量投资存续率、注销与吊销壳体清单、控股层级与分支存续 | 集团并购初筛、资产盘点与信用评估 |
-| 🗺️ 集团在哪些省份和资本板块布局最深？ | 投资企业省份分布、成立年份扩张波次、上市/挂牌系与二级平台 | 产业研究、大客户集团生态图谱绘制 |
-| 🛡️ 核心关联方有没有风险传导？ | 近 12 个月新增与历史已结司法双轨分层、核心子公司涉诉核查 | 提前识别下属主体违约或涉诉带来的连锁隐患 |
+查控制权写一家企业，查双方关系写两家；查多家投标单位时一次列出至少三家。想盘点整个集团，请写明母公司并说明要看投资和分支。
+
+复制最接近的问法，换成您的信息即可。点击文件名查看成品，或浏览[全部示例](examples/README.md)。
+
+### 签约前，谁控制这家公司？哪些关联方也要查？
+
+> 请从宁德时代新能源科技股份有限公司往上查主要股东和实际控制人，往下列出重点投资企业，把有关联方近期涉诉的地方标出来。
+
+**您会得到**：股东到实控人的持股路径、披露的持股比例及主要投资企业名单，可用来核实签约授权和关联方风险。  
+**交付文件**：[Word 专报](examples/equity_catl/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel 台账](examples/equity_catl/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON 数据](examples/equity_catl/data.json) ｜ [单企业股权穿透与实控人核查 · 示例说明](examples/equity_catl/README.md)
+
+### 交易双方看似独立，有没有共同股东或管理人员？
+
+> 帮我查宁德时代新能源科技股份有限公司与比亚迪股份有限公司的关系。两家有没有相互持股、共同投资或高管兼任？共同股东中请单列公共托管账户。
+
+**您会得到**：逐项对照的关系表和关联路径，能分清直接持股、共同投资与仅出现相同托管账户的情况。  
+**交付文件**：[Word 专报](examples/equity_catl_partner_byd/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel 台账](examples/equity_catl_partner_byd/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON 数据](examples/equity_catl_partner_byd/data.json) ｜ [双主体隐性关联核查 · 示例说明](examples/equity_catl_partner_byd/README.md)
+
+### 评标前，多家投标单位之间哪些关系需要申报或复核？
+
+> 比亚迪股份有限公司、弗迪电池有限公司和宁德时代新能源科技股份有限公司是三家候选单位。请两两核对实际控制人、交叉任职、持股关系和登记地址。
+
+**您会得到**：按企业对整理的直接关联、间接关联及未发现实质关联的结果，便于调取原件复核利益冲突，不据此认定串标。  
+**交付文件**：[Word 专报](examples/equity_conflict_3peers/多主体围串标与利益冲突核查专报_比亚迪_vs_弗迪电池_vs_宁德时代.docx) · [Excel 台账](examples/equity_conflict_3peers/多主体关联冲突核查台账_比亚迪_vs_弗迪电池_vs_宁德时代.xlsx) · [JSON 数据](examples/equity_conflict_3peers/data.json) ｜ [多主体围串标与利益冲突排查 · 示例说明](examples/equity_conflict_3peers/README.md)
+
+### 整理集团名录，哪些公司仍在经营，分布在哪里？
+
+> 请盘点比亚迪股份有限公司的对外投资和分支机构，按省份、持股层级和登记状态整理，单列注销、吊销以及上市或挂牌的企业。
+
+**您会得到**：按地区和持股情况分组的投资清单，以及独立的分支机构台账，便于更新集团名录并核对异常主体。  
+**交付文件**：[Word 专报](examples/equity_portfolio_byd/集团对外投资与分支健康度审计专报_比亚迪股份有限公司.docx) · [Excel 台账](examples/equity_portfolio_byd/集团对外投资与分支审计台账_比亚迪股份有限公司.xlsx) · [JSON 数据](examples/equity_portfolio_byd/data.json) ｜ [集团对外投资与分支健康度审计 · 示例说明](examples/equity_portfolio_byd/README.md)
 
 ## 🔬 示例解读｜三家企业同台参评，哪些是真关联、哪些只是“假重合”？
 
@@ -75,24 +98,6 @@
 | 📄 Word 专报 | 📊 Excel 台账 | 🧱 JSON 数据 |
 | --- | --- | --- |
 | 尽调汇报、合规审查与正式留档 | 股东、投资、交叉线索与分支明细核对 | 二次分析与对接风控系统 |
-
-### 📂 适用场景与交付组合
-
-| 适用场景 | 交付组合 | 推荐关注 |
-| --- | --- | --- |
-| 单企业股权穿透与实控人核查 | Word 专报 + Excel 台账 + JSON 数据 | 工商照面、实控人链路、双向多级穿透、公开标讯与关联方司法传导 |
-| 双主体隐性关联核查 | Word 专报 + Excel 台账 + JSON 数据 | 实控人、直接持股、实质共同股东、共同投资与高管交叉比对 |
-| 多主体围串标与利益冲突排查 | Word 专报 + Excel 台账 + JSON 数据 | 3 家以上主体两两六维穿透、直系/间接/独立分级与公众席位隔离 |
-| 集团对外投资与分支健康度审计 | Word 专报 + Excel 台账 + JSON 数据 | 全量投资存续与异常壳体、控股层级、省份布局、上市系与分支存续 |
-
-**快速查看示例交付物**（更多说明见 [示例总览](examples/README.md)）：
-
-| 示例场景 | 快速查看 |
-| --- | --- |
-| 宁德时代新能源科技股份有限公司 企业大数据报告 | [Word](examples/equity_catl/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel](examples/equity_catl/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON](examples/equity_catl/data.json) · [说明](examples/equity_catl/README.md) |
-| 宁德时代新能源科技股份有限公司 企业大数据报告 | [Word](examples/equity_catl_partner_byd/多级股权穿透分析专报_宁德时代新能源科技股份有限公司.docx) · [Excel](examples/equity_catl_partner_byd/多级股权穿透与关联台账_宁德时代新能源科技股份有限公司.xlsx) · [JSON](examples/equity_catl_partner_byd/data.json) · [说明](examples/equity_catl_partner_byd/README.md) |
-| 比亚迪 vs 弗迪电池 vs 宁德时代 — 多主体围串标与隐性利益冲突核查报告 | [Word](examples/equity_conflict_3peers/多主体围串标与利益冲突核查专报_比亚迪_vs_弗迪电池_vs_宁德时代.docx) · [Excel](examples/equity_conflict_3peers/多主体关联冲突核查台账_比亚迪_vs_弗迪电池_vs_宁德时代.xlsx) · [JSON](examples/equity_conflict_3peers/data.json) · [说明](examples/equity_conflict_3peers/README.md) |
-| 比亚迪股份有限公司 — 集团对外投资版图与分支机构健康度审计报告 | [Word](examples/equity_portfolio_byd/集团对外投资与分支健康度审计专报_比亚迪股份有限公司.docx) · [Excel](examples/equity_portfolio_byd/集团对外投资与分支审计台账_比亚迪股份有限公司.xlsx) · [JSON](examples/equity_portfolio_byd/data.json) · [说明](examples/equity_portfolio_byd/README.md) |
 
 ## 💡 使用数据时，请留意
 
