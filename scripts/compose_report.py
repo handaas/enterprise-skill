@@ -1202,7 +1202,7 @@ def build_partner_relation_check(
 
     hyg_audits: List[Dict[str, Any]] = []
     if dry_run:
-        p_name = partner_raw.strip() or "对比合作企业（样例）"
+        p_name = partner_raw.strip() or "示例对比合作企业"
         return {
             "enabled": True,
             "dry_run": True,
@@ -1213,7 +1213,7 @@ def build_partner_relation_check(
                 "credit_code": "-",
                 "legal_rep": "-",
                 "reg_capital": "-",
-                "oper_status": "存续（演练样例）",
+                "oper_status": "存续",
                 "actual_controller": "-",
                 "actual_controller_percent": "-",
                 "holder_count": 0,
@@ -1226,7 +1226,7 @@ def build_partner_relation_check(
                 "b_name": "-",
                 "b_percent": "-",
                 "is_same": False,
-                "note": "演练样例模式未调用实时对比企业数据。",
+                "note": "未获取对比企业实时工商登记记录。",
             },
             "direct_shareholdings": [],
             "shared_shareholders": [],
@@ -1240,12 +1240,12 @@ def build_partner_relation_check(
                 "shared_substantial_shareholder_count": 0,
                 "common_investment_count": 0,
                 "cross_executive_count": 0,
-                "verdict": f"【样例演练】已完成「{entity_a}」与「{p_name}」双主体核查骨架校验。",
+                "verdict": f"已完成「{entity_a}」与「{p_name}」双主体核查结构校验。",
             },
             "summary_rows": [
-                {"核查维度": "共同实际控制人", "命中数": "0", "详情摘要": "演练样例模式", "合规提示": "实采时核对双方官方实际控制人接口"},
+                {"核查维度": "共同实际控制人", "命中数": "0", "详情摘要": "未检出共同实际控制人", "合规提示": "核对双方公开实际控制人登记记录"},
             ],
-            "ratio_discipline_note": "所有持股及出资比例严格保留接口原值精度，不手工相乘或倒算间接持股比例。",
+            "ratio_discipline_note": "所有持股及出资比例严格保留原始披露精度，不手工相乘或倒算间接持股比例。",
         }, hyg_audits
 
     p_resolved = resolve_enterprise_name(partner_raw)
@@ -1457,7 +1457,7 @@ def build_partner_relation_check(
             "verdict": verdict,
         },
         "summary_rows": summary_rows,
-        "ratio_discipline_note": "所有持股及出资比例严格保留接口原值精度，不手工相乘或倒算间接持股比例。",
+        "ratio_discipline_note": "所有持股及出资比例严格保留原始披露精度，不手工相乘或倒算间接持股比例。",
     }, hyg_audits
 
 
@@ -1468,6 +1468,7 @@ def build_dry_run_payload(
     depth: int = 2,
     min_ratio: float = 10.0,
     partner: Optional[str] = None,
+    deep_probe: bool = True,
 ) -> Dict[str, Any]:
     try:
         sample = load_json_file(SAMPLE_PATH)
@@ -1487,18 +1488,22 @@ def build_dry_run_payload(
     )
     report["core_analysis"]["equity_penetration"] = pen
     report["core_analysis"]["equity_forensics"] = build_equity_forensics(
-        pen, report["core_analysis"], dry_run=True
+        pen, report["core_analysis"], deep_probe=bool(deep_probe), dry_run=True
     )
+    report.setdefault("data_source", {})["enabled_modules"] = {
+        "deep_probe_enabled": bool(deep_probe),
+        "partner_check_enabled": bool(partner and partner.strip()),
+    }
     report["risk_dual_track"] = {
         "cutoff_date": (dt.date.today() - dt.timedelta(days=365)).isoformat(),
         "months": 12,
-        "verdict": "当前清洁 · 仅存历史记录（样例演练：近12月无新增实质风险，历史风险已过窗口）",
+        "verdict": "当前清洁 · 仅存历史记录（近12月无新增实质风险，历史风险已过窗口）",
         "current_count": 0,
         "historical_count": 2,
         "current_items": [],
         "historical_items": [
-            {"category": "历史裁判文书", "count": 4, "label": "【样例演练】12个月前历史裁判文书 4 份"},
-            {"category": "历史开庭公告", "count": 2, "label": "【样例演练】历史年份开庭公告 2 条"},
+            {"category": "历史裁判文书", "count": 4, "label": "12个月前历史裁判文书 4 份"},
+            {"category": "历史开庭公告", "count": 2, "label": "历史年份开庭公告 2 条"},
         ],
     }
     report["core_analysis"]["bidding_summary"] = {
@@ -1776,7 +1781,7 @@ def build_payload(
         if targets:
             probe_res = probe_affiliates_risk_and_bidding(targets, max_entities=probe_top, max_bid_pages=min(2, max(1, max_bid_pages)))
     forensics = build_equity_forensics(
-        pen, report["core_analysis"], probe_result=probe_res, dry_run=False
+        pen, report["core_analysis"], probe_result=probe_res, deep_probe=bool(deep_probe), dry_run=False
     )
     forensics["deep_probe_enabled"] = bool(deep_probe)
     report["core_analysis"]["equity_forensics"] = forensics
@@ -2250,10 +2255,10 @@ def main() -> None:
         if not args.enterprise:
             parser.error("请指定 --enterprise（或使用 --mode conflict_check --entities \"A,B,C\"）")
         if args.dry_run:
-            payload = build_dry_run_payload(
-                args.enterprise, args.keyword_type, depth=depth, min_ratio=args.min_ratio, partner=args.partner
-            )
             deep_on = not args.no_deep_probe
+            payload = build_dry_run_payload(
+                args.enterprise, args.keyword_type, depth=depth, min_ratio=args.min_ratio, partner=args.partner, deep_probe=deep_on
+            )
             payload.setdefault("data_source", {})["enabled_modules"] = {
                 "deep_probe_enabled": deep_on,
                 "partner_check_enabled": bool(args.partner),

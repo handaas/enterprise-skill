@@ -267,10 +267,10 @@ def render_equity_graph_html(report: Mapping[str, Any]) -> str:
 
     ac_label = f"{ac.get('name', '-')}（总控制比例：{ac.get('total_percent', '-')}）" if ac.get("name") not in (None, "", "-") else "未披露/待核验（仅列直接穿透路径）"
     mode_map = {
-        "four_level_graph_api": "四级穿透图谱接口",
+        "four_level_graph_api": "四级穿透图谱",
         "recursive_multi_hop": "多跳递归穿透",
         "single_hop": "单层工商股东/投资",
-        "dry_run_sample": "多级穿透演练样例",
+        "dry_run_sample": "多级穿透示例",
     }
     mode_cn = mode_map.get(str(pen.get("source_mode")), "多级股权穿透")
 
@@ -357,7 +357,7 @@ html,body{{margin:0;height:100%;background:var(--bg);color:var(--text);font-fami
         </div>
       </div>
       <div class="card">
-        <h3>实际控制人（官方接口口径）</h3>
+        <h3>实际控制人（公开披露口径）</h3>
         <div class="kv"><span>实控人</span><strong>{_esc(ac.get('name', '-'))}</strong></div>
         <div class="kv"><span>控制人类型</span><span>{_esc(ac.get('entity_type', '-'))}</span></div>
         <div class="kv"><span>累计控制比例</span><span>{_esc(ac.get('total_percent', '-'))}</span></div>

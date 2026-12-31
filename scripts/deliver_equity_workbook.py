@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 import pathlib
+import re
 import unicodedata
 from typing import Any, Mapping
 
@@ -122,12 +123,15 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
     for c, h in enumerate(["项目", "登记或披露信息", "数据来源或说明"], 1):
         ws1.cell(row=5, column=c, value=h)
     controller_note = str(ac.get("note") or "")
-    controller_note = controller_note.replace(
-        "直接采用实际控制人登记接口返回的控制比例与链路，未作手工加总或乘积推算。",
+    controller_note = re.sub(
+        r"直接采用(?:公开)?实际控制人登记(?:接口返回|记录披露)的控制比例与链路，未作手工加总或乘积推算。",
         "控制比例及持股关系按公开披露列示。",
-    ).replace(
-        "样例演示实际控制人结构；真实查询时严格来自官方实际控制人接口原值，不逐层相乘推算。",
-        "本表为示例。实际查询时，控制比例按公开披露列示。",
+        controller_note,
+    )
+    controller_note = re.sub(
+        r"样例演示实际控制人结构；真实查询时严格来自官方实际控制人.*?推算。",
+        "控制比例及持股关系按公开披露列示。",
+        controller_note,
     )
     source_limits = "；".join(counts.get("over_length_flags") or ["未收到来源上限提示"])
     source_limits = source_limits.replace(
@@ -298,23 +302,26 @@ def build_equity_workbook(report: Mapping[str, Any], output_path: pathlib.Path) 
         if "deep_probe_enabled" in forensics
         else ds_enabled.get("deep_probe_enabled", True)
     )
-    ws6 = wb.create_sheet("循环持股与关联风险" if deep_on else "循环持股与出资核对")
+    ws6 = wb.create_sheet("循环持股与关联风险" if deep_on else "循环持股与非存续筛查")
     ws6.views.sheetView[0].showGridLines = True
     ws6["A1"] = (
         f"{name} — 集团股权、关联主体与投标记录"
         if deep_on
-        else f"{name} — 集团股权结构排查（循环持股 · 空壳与零实缴核验）"
+        else f"{name} — 集团股权结构排查（循环持股 · 非存续与零实缴筛查）"
     )
     ws6["A1"].font = _TITLE_FONT
-    ws6["A2"] = str(forensics.get("methodology") or "依据公开登记信息及关联主体记录核对。").replace(
-        "结合循环持股/空壳非存续筛查、司法记录与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。",
-        "核对主要子公司及法人股东的循环持股、经营状态、司法与公开招投标记录。",
-    )
+    if deep_on:
+        ws6["A2"] = str(forensics.get("methodology") or "依据公开登记信息及关联主体记录核对。").replace(
+            "结合循环持股/空壳非存续筛查、司法记录与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。",
+            "核对主要子公司及法人股东的循环持股、经营状态、司法与公开招投标记录。",
+        )
+    else:
+        ws6["A2"] = str(forensics.get("methodology") or "核对循环持股、非存续主体及股东实缴出资情况。")
     ws6["A2"].font = _MUTED_FONT
     ws6.merge_cells("A1:I1" if deep_on else "A1:F1")
     ws6.merge_cells("A2:I2" if deep_on else "A2:F2")
 
-    ws6["A4"] = "一、股权及关联情况统计"
+    ws6["A4"] = "一、股权及关联情况统计" if deep_on else "一、股权结构排查统计"
     ws6["A4"].font = _SEC_FONT
     if deep_on:
         kpi_headers = ["循环/交叉持股线索", "非存续或状态异常的被投资企业", "零实缴股东", "已核查关联方", "司法风险待核主体", "共同招标方数量", "备注"]

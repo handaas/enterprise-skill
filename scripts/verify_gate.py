@@ -41,8 +41,25 @@ def _find_visible_mcp_leaks(text: str) -> List[str]:
 _VISIBLE_SKILL_META_RE = re.compile(
     r"(?:智能模式识别|当前自动启用|自动路由依据|识别依据：自动识别"
     r"|\b[a-z]+(?:-[a-z]+)+-skill\b|本\s*Skill|专项\s*Skill"
-    r"|--max-pages|--deep-probe|--sweep-top|china-geo\.json|无外链\s*CDN|回归审查工具)",
+    r"|--max-pages|--deep-probe|--sweep-top|china-geo\.json|无外链\s*CDN|回归审查工具"
+    r"|公开接口(?:返回|不返回|不覆盖|原始)|接口返回|上游接口|未调用[^\n，。；]{0,16}接口|扩展接口|静态接口记录|登记接口返回|名录接口)",
     re.I,
+)
+
+_DRY_BODY_BADGE_RE = re.compile(
+    r"(?:【样例(?:演练)?[^】]*】|[（(]样例(?:演练|数据|注销|返回值)?[）)]|[（(]离线样例[^）)]*[）)]|\[样例\])"
+)
+
+_DISABLED_DEEP_PHRASES = (
+    "核心关联方司法风险传导",
+    "集团关联风险传导",
+    "集团同甲方招采协同",
+    "集团联合招采",
+    "同标协同核查",
+    "关联主体风险传导",
+    "关联方司法及招投标记录",
+    "集团下属主体涉及的共同招标方",
+    "循环持股与关联风险",
 )
 
 
@@ -111,6 +128,109 @@ def _find_visible_tier_leaks(text: str) -> List[str]:
     return hits
 
 
+def _find_matches(rx: re.Pattern[str], text: str) -> List[str]:
+    if not text:
+        return []
+    hits: List[str] = []
+    for m in rx.finditer(text):
+        s = max(0, m.start() - 10)
+        e = min(len(text), m.end() + 12)
+        frag = " ".join(text[s:e].split())
+        if frag not in hits:
+            hits.append(frag)
+        if len(hits) >= 4:
+            break
+    return hits
+
+
+def _mask_raw_titles(text: str, data: Dict[str, Any]) -> str:
+    if not text or not data:
+        return text
+    titles: set[str] = set()
+    subj = data.get("subject") or {}
+    for k in ("enterprise", "matchKeyword", "match_raw", "partner"):
+        v = subj.get(k)
+        if isinstance(v, str) and len(v.strip()) >= 4:
+            titles.add(v.strip())
+    core = data.get("core_analysis") or {}
+    for r in (core.get("bidding_summary") or {}).get("records") or []:
+        if isinstance(r, dict):
+            for k in ("title", "buyer"):
+                v = r.get(k)
+                if isinstance(v, str) and len(v.strip()) >= 4:
+                    titles.add(v.strip())
+    masked = text
+    for t in sorted(titles, key=len, reverse=True):
+        if t in masked:
+            masked = masked.replace(t, " ")
+    return masked
+
+
+def _scan_core_sample_badges(obj: Any, path: str, hits: List[str]) -> None:
+    if len(hits) >= 6:
+        return
+    if isinstance(obj, str):
+        m = _DRY_BODY_BADGE_RE.search(obj)
+        if m:
+            hits.append(f"{path}:{m.group(0)}")
+    elif isinstance(obj, dict):
+        for k, v in obj.items():
+            _scan_core_sample_badges(v, f"{path}.{k}", hits)
+    elif isinstance(obj, list):
+        for idx, item in enumerate(obj):
+            _scan_core_sample_badges(item, f"{path}[{idx}]", hits)
+
+
+def _check_module_switch_and_sample_hygiene(
+    data: Dict[str, Any],
+    *,
+    scenario_mode: str,
+    deep_enabled: bool,
+    docx_text: str,
+    xlsx_text: str,
+    xlsx_sheets: List[str],
+    errors: List[str],
+    checks: Dict[str, Any],
+) -> None:
+    switch_errs: List[str] = []
+    sample_errs: List[str] = []
+    core = data.get("core_analysis") or {}
+
+    core_badge_hits: List[str] = []
+    _scan_core_sample_badges(core, "core_analysis", core_badge_hits)
+    _scan_core_sample_badges(data.get("risk_dual_track") or {}, "risk_dual_track", core_badge_hits)
+    if core_badge_hits:
+        sample_errs.append(f"data.json 业务记录混入样例徽章：{'；'.join(core_badge_hits[:4])}")
+    for label, txt in (("Word 专报", docx_text), ("Excel 台账", xlsx_text)):
+        if txt:
+            hits = _find_matches(_DRY_BODY_BADGE_RE, txt)
+            if hits:
+                sample_errs.append(f"{label} 正文/表格残留演练伪业务徽章：{'；'.join(hits)}")
+
+    if scenario_mode == "enterprise" and not deep_enabled:
+        forensics = core.get("equity_forensics") or {}
+        if isinstance(forensics, dict):
+            if forensics.get("contagion_matrix"):
+                switch_errs.append("data.json 已关闭深度核查但 equity_forensics.contagion_matrix 非空")
+            if forensics.get("group_bidding_synergy"):
+                switch_errs.append("data.json 已关闭深度核查但 equity_forensics.group_bidding_synergy 非空")
+        if any(sn == "循环持股与关联风险" for sn in xlsx_sheets):
+            switch_errs.append("Excel 已关闭深度核查但仍输出「循环持股与关联风险」工作表")
+        for label, raw_txt in (("Word 专报", docx_text), ("Excel 台账", xlsx_text)):
+            if not raw_txt:
+                continue
+            masked_txt = _mask_raw_titles(raw_txt, data)
+            hits = [p for p in _DISABLED_DEEP_PHRASES if p in masked_txt]
+            if hits:
+                switch_errs.append(f"{label} 已关闭深度核查但残留关联传导/同标内容：{'、'.join(hits[:5])}")
+
+    checks["module_switch_hygiene_ok"] = len(switch_errs) == 0
+    checks["sample_fact_separation_ok"] = len(sample_errs) == 0
+    for err in switch_errs + sample_errs:
+        if err not in errors:
+            errors.append(err)
+
+
 def _resolve_mode(data: Dict[str, Any]) -> str:
     ds = data.get("data_source") or {}
     core = data.get("core_analysis") or {}
@@ -162,12 +282,24 @@ def verify_directory(out_dir: pathlib.Path, *, require_ai_insights: bool = False
 
     data: Dict[str, Any] = {}
     is_dry = False
+    scenario_mode = "enterprise"
+    deep_enabled = True
     if data_json.is_file():
         data = json.loads(data_json.read_text(encoding="utf-8"))
         ds = data.get("data_source") or {}
+        core = data.get("core_analysis") or {}
         is_dry = bool(ds.get("dry_run"))
-        checks["scenario_mode"] = _resolve_mode(data)
+        scenario_mode = _resolve_mode(data)
+        enabled = ds.get("enabled_modules") or {}
+        forensics = core.get("equity_forensics") if isinstance(core.get("equity_forensics"), dict) else {}
+        deep_enabled = bool(
+            forensics.get("deep_probe_enabled")
+            if "deep_probe_enabled" in forensics
+            else enabled.get("deep_probe_enabled", True)
+        )
+        checks["scenario_mode"] = scenario_mode
         checks["schema_version"] = data.get("schema_version") or "v3"
+        checks["deep_probe_enabled"] = deep_enabled
         checks["ai_insights_applied"] = bool(ds.get("ai_insights_applied"))
         if require_ai_insights and not checks["ai_insights_applied"]:
             errors.append("未检测到宿主 AI 深度研判注入（ai_insights_applied=false）")
@@ -182,12 +314,15 @@ def verify_directory(out_dir: pathlib.Path, *, require_ai_insights: bool = False
             errors.append(f"data.json 的 deliverables 清单仍引用已退场格式：{', '.join(bad_delivs)}")
 
     # --- Excel Verification ---
+    x_joined = ""
+    xlsx_sheets: List[str] = []
     if xlsx_files:
         try:
             import openpyxl
             wb = openpyxl.load_workbook(xlsx_files[0])
+            xlsx_sheets = list(wb.sheetnames)
             checks["excel_sheets"] = len(wb.sheetnames)
-            checks["excel_sheetnames"] = list(wb.sheetnames)
+            checks["excel_sheetnames"] = xlsx_sheets
             if len(wb.sheetnames) < 2:
                 errors.append("Excel 工作表数量过少（须 ≥2 表）")
             x_parts = list(wb.sheetnames)
@@ -215,6 +350,7 @@ def verify_directory(out_dir: pathlib.Path, *, require_ai_insights: bool = False
             errors.append(f"Excel 打开校验失败：{exc}")
 
     # --- Deep Word (.docx) Verification ---
+    d_joined = ""
     if docx_files:
         try:
             import docx
@@ -274,6 +410,18 @@ def verify_directory(out_dir: pathlib.Path, *, require_ai_insights: bool = False
                     errors.append(f"Word 文档残留禁用文案：{bad}")
         except Exception as exc:
             errors.append(f"Word DOCX 校验失败：{exc}")
+
+    if data:
+        _check_module_switch_and_sample_hygiene(
+            data,
+            scenario_mode=scenario_mode,
+            deep_enabled=deep_enabled,
+            docx_text=d_joined,
+            xlsx_text=x_joined,
+            xlsx_sheets=xlsx_sheets,
+            errors=errors,
+            checks=checks,
+        )
 
     # Universal V3 30-point Word (.docx) + HTML JS hard-gate (cover, font, insights, appendices, zero leaks)
     _vg_scripts_dir = str(pathlib.Path(__file__).resolve().parent)

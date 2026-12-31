@@ -287,25 +287,32 @@ def _extract_findings(report: Mapping[str, Any]) -> List[Dict[str, Any]]:
             "核查异常及已注销子公司的历史债务清算与未了结担保隔离证明",
         ))
 
-    contagion = [m for m in (f.get("contagion_matrix") or []) if isinstance(m, Mapping) and str(m.get("risk_flags") or "-") not in ("-", "暂无", "暂无红线暴露", "暂无司法红线命中")]
-    if contagion:
-        conf, cs = _detail_conf(len(contagion), gate, is_l4=True)
-        out.append(_mk(
-            "高关注", conf, cs, "集团关联主体风险传导",
-            f"穿透 {len(f.get('contagion_matrix') or [])} 家核心关联方，发现 {len(contagion)} 家存在司法风险暴露（首项：{contagion[0].get('name')}）",
-            f"暴露明细：{contagion[0].get('risk_flags', '-')}",
-            "核实相关子公司司法记录目前的状态，以及母公司是否承担担保责任",
-        ))
+    ds_enabled = (report.get("data_source") or {}).get("enabled_modules") or {}
+    deep_on = bool(
+        f.get("deep_probe_enabled")
+        if "deep_probe_enabled" in f
+        else ds_enabled.get("deep_probe_enabled", True)
+    )
+    if deep_on:
+        contagion = [m for m in (f.get("contagion_matrix") or []) if isinstance(m, Mapping) and str(m.get("risk_flags") or "-") not in ("-", "暂无", "暂无红线暴露", "暂无司法红线命中")]
+        if contagion:
+            conf, cs = _detail_conf(len(contagion), gate, is_l4=True)
+            out.append(_mk(
+                "高关注", conf, cs, "集团关联主体风险传导",
+                f"穿透 {len(f.get('contagion_matrix') or [])} 家核心关联方，发现 {len(contagion)} 家存在司法风险暴露（首项：{contagion[0].get('name')}）",
+                f"暴露明细：{contagion[0].get('risk_flags', '-')}",
+                "核实相关子公司司法记录目前的状态，以及母公司是否承担担保责任",
+            ))
 
-    synergy = list(f.get("group_bidding_synergy") or [])
-    if synergy:
-        conf, cs = _detail_conf(len(synergy), gate, is_l4=True)
-        out.append(_mk(
-            "核心发现", conf, cs, "集团联合招采商业协同",
-            f"识别 {len(synergy)} 家共同甲方被集团内多家主体联合覆盖（首位：{synergy[0].get('buyer')}）",
-            f"参与集团成员：{synergy[0].get('group_members', '-')}",
-            "围绕同甲方生态评估集团级大客户协同价值与合规关联交易边界",
-        ))
+        synergy = list(f.get("group_bidding_synergy") or [])
+        if synergy:
+            conf, cs = _detail_conf(len(synergy), gate, is_l4=True)
+            out.append(_mk(
+                "核心发现", conf, cs, "集团联合招采商业协同",
+                f"识别 {len(synergy)} 家共同甲方被集团内多家主体联合覆盖（首位：{synergy[0].get('buyer')}）",
+                f"参与集团成员：{synergy[0].get('group_members', '-')}",
+                "围绕同甲方生态评估集团级大客户协同价值与合规关联交易边界",
+            ))
     return out
 
 

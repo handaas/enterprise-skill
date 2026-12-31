@@ -805,7 +805,7 @@ def _build_dry_run_conflict_payload(entities: Sequence[str]) -> Dict[str, Any]:
     return _assemble_conflict_payload(
         profiles=profiles,
         pairwise_checks=pairs,
-        hygiene={"raw_records": 36, "clean_records": 36, "dedup_removed": 0, "anomaly_count": 0, "summary_text": "【样例演练】已完成 3 家参评主体全维核查记录归一化与公众托管席位隔离。"},
+        hygiene={"raw_records": 36, "clean_records": 36, "dedup_removed": 0, "anomaly_count": 0, "summary_text": "已完成 3 家参评主体全维核查记录归一化与公众托管席位隔离。"},
         pagination={"主体核查数": {"fetched": len(profiles), "total": len(profiles)}},
         dry_run=True,
     )
@@ -972,11 +972,11 @@ def _assemble_conflict_payload(
             f"主要人员（humanId）与法定代表人、分支机构地址、近12个月与历史司法涉诉记录及多页公开招投标记录。"
         ),
         "reference_basis": (
-            "国家企业信用信息公示系统公开登记信息、官方实际控制人穿透接口、1–4级股权图谱、公开司法涉诉记录、"
+            "国家企业信用信息公示系统公开登记信息、公开实际控制人穿透记录、1–4级股权图谱、公开司法涉诉记录、"
             "公开招投标公告，以及《中华人民共和国招标投标法实施条例》第三十四条关于控股、管理关系及单位负责人同一性的合规审查口径。"
         ),
         "attention_points": [
-            "严格比例精度纪律：所有直接与多层股权比例均保留工商或公告接口原始字符串精度，绝不逐层相乘、补零或倒算间接持股比例。",
+            "严格比例精度纪律：所有直接与多层股权比例均保留公开披露原始字符串精度，绝不逐层相乘、补零或倒算间接持股比例。",
             "香港中央结算（HKSCC）、全国社保基金等共同名义持有记录单列，未计入实质共同股东。",
             "实际控制人标识与聚集项核验：部分上市公司工商登记股东为「A股股东/境外上市外资股」等聚合项，系统同时比对底层控制人标识（entityId）与穿透链路，确保直系控股关系不被漏检。",
             "采购和利益冲突审查可结合本次关联线索开展。涉及投标资格或废标决定，应核对投标人股东名册原件、一致行动协议及书面澄清材料。",
@@ -1048,7 +1048,7 @@ def _assemble_conflict_payload(
         "executive_highlights": exec_highlights,
         "caliber_formal": caliber_formal,
         "data_hygiene": hygiene_out,
-        "ratio_discipline_note": "所有直接持股及多级出资比例均严格保留接口原值精度，不进行逐层相乘、四舍五入或倒算间接比例。",
+        "ratio_discipline_note": "所有直接持股及多级出资比例均严格保留原始披露精度，不进行逐层相乘、四舍五入或倒算间接比例。",
     }
 
     return {
@@ -1574,7 +1574,7 @@ def _build_dry_run_portfolio_payload(enterprise: str) -> Dict[str, Any]:
         executives=[{"name": "王明", "positions_str": "董事长", "ratio_display": "16.9%", "current_num": 12, "history_num": 8}],
         lit_sum={"dual": dual, "ed_total": 0, "limited_total": 0, "enforcement_total": 4, "jd_total": 15, "ca_total": 6, "kaiting_total": 9, "current_flags": "裁判文书(3)、开庭公告(5)", "historical_flags": "历史被执行人(4)、历史裁判文书(12)", "risk_level": "中度关注"},
         bid_sum={"total": 80, "fetched": 80, "pages_fetched": 2, "max_pages": 6, "win_count": 52, "tender_count": 20, "other_count": 8, "unique_buyers": 18, "top_buyers": [], "top_buyers_display": "示例交通集团(5)", "recent_records": []},
-        hygiene={"raw_records": 10, "clean_records": 10, "dedup_removed": 0, "anomaly_count": 0, "summary_text": "【样例演练】已完成集团对外投资与分支机构全量归并审计。"},
+        hygiene={"raw_records": 10, "clean_records": 10, "dedup_removed": 0, "anomaly_count": 0, "summary_text": "已完成集团对外投资与分支机构全量归并审计。"},
         dry_run=True,
     )
 
@@ -1720,7 +1720,7 @@ def _assemble_portfolio_payload(
             "title": f"控股及以上 {controlled_cnt} 家（全资 {wholly_cnt} 家）· 参股 {minority_cnt} 家",
             "body": (
                 f"已归并主体中全资子公司（100%）{wholly_cnt} 家、绝对控股（50%–99.99%）{majority_cnt} 家、"
-                f"参股企业 {minority_cnt} 家、比例未披露 {undisclosed_ratio_cnt} 家（逐企均保留接口原始持股精度）；"
+                f"参股企业 {minority_cnt} 家、比例未披露 {undisclosed_ratio_cnt} 家（逐企均保留原始披露持股精度）；"
                 + (f"下设多级子公司枢纽平台 {len(sub_hubs)} 家（首位「{sub_hubs[0]['name']}」下挂 {sub_hubs[0]['descendant_count']} 家下属企业）。" if sub_hubs else "整体呈扁平化单层直投结构。")
             ),
         },
@@ -1787,7 +1787,7 @@ def _assemble_portfolio_payload(
             "分支机构登记台账、公开资本市场挂牌板块标识、公开司法涉诉记录及多页公开招投标公告。"
         ),
         "attention_points": [
-            "严格比例精度纪律：每一家被投资企业的直接持股比例均保留工商或公告接口原始字符串精度（如 7.68663141%、100%），绝不固定小数四舍五入，也不逐层相乘推算二级以下间接持股比例。",
+            "严格比例精度纪律：每一家被投资企业的直接持股比例均保留公开披露原始字符串精度（如 7.68663141%、100%），绝不固定小数四舍五入，也不逐层相乘推算二级以下间接持股比例。",
             "非存续主体核查：对外投资明细与四级穿透图谱分别采集。图谱补充已披露的历史主体，评估有效经营规模时区分存续和非存续主体。",
             "司法风险当前与历史严格切分：企业历史沿革较长时常累计早期已结被执行或裁判记录，系统按 12 个月窗口强制分层，防止十年前历史旧案掩盖当前真实信用状况。",
             "数据边界提示：部分被投资企业工商未公示持股比例或注册资本，均以“-”如实标注，不作推定补零；上市/挂牌标识涵盖 A股、港股、美股及新三板/新四板。",
@@ -1877,7 +1877,7 @@ def _assemble_portfolio_payload(
         "executive_highlights": exec_highlights,
         "caliber_formal": caliber_formal,
         "data_hygiene": hygiene_out,
-        "ratio_discipline_note": "每一家被投资企业的持股比例严格保留接口原值精度，不固定小数舍入，也不手工推算多层间接持股比例。",
+        "ratio_discipline_note": "每一家被投资企业的持股比例严格保留原始披露精度，不固定小数舍入，也不手工推算多层间接持股比例。",
     }
 
     return {

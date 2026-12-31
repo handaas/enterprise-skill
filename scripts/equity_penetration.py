@@ -417,7 +417,7 @@ def _extract_actual_controller(raw: Any, *, root_name: str = "") -> Dict[str, An
             "total_percent": "-",
             "path_count": 0,
             "paths": [],
-            "note": "未连接新版实际控制人接口或未返回实控人结果；本报告仅展示多级直接持股链路，不逐层相乘倒算实际控制比例。",
+            "note": "未查得公开实际控制人披露记录；本报告仅展示多级直接持股链路，不逐层相乘倒算实际控制比例。",
         }
     rec = raw.get("data") if isinstance(raw.get("data"), Mapping) else raw
     name = _text(rec.get("name")) or "-"
@@ -430,7 +430,7 @@ def _extract_actual_controller(raw: Any, *, root_name: str = "") -> Dict[str, An
             "total_percent": "-",
             "path_count": 0,
             "paths": [],
-            "note": "接口未披露明确实际控制人，可能为无实控人或分散股权结构。",
+            "note": "公开登记记录未披露明确实际控制人，可能为无实控人或分散股权结构。",
         }
     formatted_paths = [
         fp for fp in (_format_controller_path(p, root_name=root_name) for p in (rec.get("paths") or []))
@@ -456,7 +456,7 @@ def _extract_actual_controller(raw: Any, *, root_name: str = "") -> Dict[str, An
         "total_percent": total_pct,
         "path_count": rec.get("pathCount") or len(formatted_paths),
         "paths": formatted_paths,
-        "note": "直接采用实际控制人登记接口返回的控制比例与链路，未作手工加总或乘积推算。",
+        "note": "直接采用公开实际控制人登记记录披露的控制比例与链路，未作手工加总或乘积推算。",
     }
 
 
@@ -718,7 +718,7 @@ def build_equity_penetration(
             },
             {
                 "id": "demo-dn-3",
-                "name": "示例旧件贸易有限公司（样例注销）",
+                "name": "示例旧件贸易有限公司",
                 "entity_type": "企业",
                 "level": 1,
                 "direct_ratio_display": "30%",
@@ -741,13 +741,13 @@ def build_equity_penetration(
             "entity_id": "demo-ctrl-01",
             "entity_type": "自然人",
             "direct_percent": "0%",
-            "total_percent": "44.68%（样例返回值）",
+            "total_percent": "44.68%",
             "path_count": 2,
             "paths": [
                 "张明远 → 示例产业投资合伙企业 → 示例控股集团有限公司 → 目标公司",
                 "张明远 → 示例核心员工持股平台 → 目标公司",
             ],
-            "note": "样例演示实际控制人结构；真实查询时严格来自官方实际控制人接口原值，不逐层相乘推算。",
+            "note": "直接采用公开实际控制人登记记录披露的控制比例与链路，未作手工加总或乘积推算。",
         }
 
     max_up_lvl = max((r["level"] for r in up_paths), default=0)

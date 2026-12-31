@@ -43,6 +43,7 @@ from v2_visual_kit import (
     DOMAIN_GLOSSARY,
     DOMAIN_REF_BASIS,
     V2_ENHANCE_CSS,
+    get_domain_glossary,
     highlight_conclusion_html,
     highlight_conclusion_markdown,
     sanitize_scope_copy,
@@ -2616,17 +2617,17 @@ def build_enterprise_equity_docx(payload: Mapping[str, Any], output_path: pathli
         )
 
     # --- Chapter 2: Multi-Level Shareholder Penetration & Actual Controller Chain ---
-    _cn_chap("多级股权穿透与实际控制人链条", "严格保留接口原始持股比例精度，展示核心直接股东与多层向上穿透控制链路")
+    _cn_chap("多级股权穿透与实际控制人链条", "严格保留原始披露持股比例精度，展示核心直接股东与多层向上穿透控制链路")
     ac_paths = [
         _clean_text(_format_controller_path(p, root_name=ent))
         for p in (ac.get("paths") or [])[:4]
     ]
     ac_body = (
-        f"实际控制人：{ac_name}（主体类型：{_clean_text(ac.get('entity_type'))} ｜ 官方接口累计控制比例：{ac_pct}）。"
+        f"实际控制人：{ac_name}（主体类型：{_clean_text(ac.get('entity_type'))} ｜ 公开披露累计控制比例：{ac_pct}）。"
         + (f" 核心控制路径：{'；'.join(ac_paths)}。" if ac_paths else "")
         + (f" 口径说明：{_clean_text(ac.get('note'))}" if ac.get("note") else "")
     )
-    _d_add_callout(doc, "实际控制人与受益所有人链条（官方穿透口径）", ac_body, tone="accent")
+    _d_add_callout(doc, "实际控制人与受益所有人链条（公开披露口径）", ac_body, tone="accent")
 
     fig_idx = _embed_one("ent_topo_svg", fig_idx, f"{short_entity_name(ent)} 双向核心股权穿透拓扑图")
     fig_idx = _embed_one("ent_sh_bar", fig_idx, "核心直接股东持股比例分布（Top 10，原值数值可视化）")
@@ -2871,22 +2872,40 @@ def build_enterprise_equity_docx(payload: Mapping[str, Any], output_path: pathli
             )
 
     # --- Chapter 5 (or 4): Equity Forensics, Affiliate Risk Contagion & Dual-Track Judicial Risk ---
-    _cn_chap("股权异常、关联企业及司法记录", "核查循环持股、零实缴、非存续主体及主要子公司近期和历史司法记录")
+    ds_enabled = (ds.get("enabled_modules") or {}) if isinstance(ds, Mapping) else {}
+    deep_on = bool(
+        forensics.get("deep_probe_enabled")
+        if "deep_probe_enabled" in forensics
+        else ds_enabled.get("deep_probe_enabled", True)
+    )
+    if deep_on:
+        _cn_chap("股权异常、关联企业及司法记录", "核查循环持股、零实缴、非存续主体及主要子公司近期和历史司法记录")
+    else:
+        _cn_chap("股权结构筛查与主体司法记录", "核查循环持股、零实缴、非存续主体及目标主体近期和历史司法记录")
     fk = forensics.get("summary_kpis") or {}
     f_cycles = list(forensics.get("cycle_clues") or [])
     f_shells = list(forensics.get("shell_and_anomaly_clues") or [])
-    f_contagion = list(forensics.get("contagion_matrix") or [])
-    f_synergy = list(forensics.get("group_bidding_synergy") or [])
+    f_contagion = list(forensics.get("contagion_matrix") or []) if deep_on else []
+    f_synergy = list(forensics.get("group_bidding_synergy") or []) if deep_on else []
     dn_inactive = [x for x in dn_paths if any(k in str(x.get("status") or "") for k in ("注销", "吊销", "撤销"))]
 
-    _d_add_callout(
-        doc,
-        "股权核查及关联企业概况",
-        f"循环/交叉持股线索：{fk.get('cycle_count', 0)} 项 ｜ 零实缴股东：{fk.get('zero_paid_holders', 0)} 名 ｜ "
-        f"穿透链路非存续/注销被投主体：{len(dn_inactive)} 家 ｜ 核心关联方司法风险传导预警：{fk.get('contagion_alerts', 0)} 家 ｜ "
-        f"集团同甲方招采协同：{fk.get('shared_bid_buyers', 0)} 项。",
-        tone="risk" if (fk.get("cycle_count") or fk.get("contagion_alerts")) else "navy",
-    )
+    if deep_on:
+        _d_add_callout(
+            doc,
+            "股权核查及关联企业概况",
+            f"循环/交叉持股线索：{fk.get('cycle_count', 0)} 项 ｜ 零实缴股东：{fk.get('zero_paid_holders', 0)} 名 ｜ "
+            f"穿透链路非存续/注销被投主体：{len(dn_inactive)} 家 ｜ 核心关联方司法风险传导预警：{fk.get('contagion_alerts', 0)} 家 ｜ "
+            f"集团同甲方招采协同：{fk.get('shared_bid_buyers', 0)} 项。",
+            tone="risk" if (fk.get("cycle_count") or fk.get("contagion_alerts")) else "navy",
+        )
+    else:
+        _d_add_callout(
+            doc,
+            "股权结构筛查概况",
+            f"循环/交叉持股线索：{fk.get('cycle_count', 0)} 项 ｜ 零实缴股东：{fk.get('zero_paid_holders', 0)} 名 ｜ "
+            f"穿透链路非存续/注销被投主体：{len(dn_inactive)} 家。",
+            tone="risk" if fk.get("cycle_count") else "navy",
+        )
 
     # Forensics anomaly table (cycles + shells + representative non-active downward subsidiaries)
     anom_rows: List[List[str]] = []
@@ -2999,7 +3018,7 @@ def build_enterprise_equity_docx(payload: Mapping[str, Any], output_path: pathli
         [3.2, 13.8],
     )
 
-    gloss_rows: List[List[str]] = [[_clean_text(t), _clean_text(d)] for t, d in DOMAIN_GLOSSARY]
+    gloss_rows: List[List[str]] = [[_clean_text(t), _clean_text(d)] for t, d in get_domain_glossary(payload)]
     gloss_rows.append(["近期及历史司法记录", "严格以 12 个月窗口区分当前存续/近12个月新增司法动态与12个月前历史记录，防止陈旧历史案件误导当前信用评估。"])
     if p_check:
         gloss_rows.append(["公众名义持有人隔离", "双主体共同股东核查自动识别并隔离香港中央结算（HKSCC）、全国社保基金等公共托管席位，不将其误判为一致行动或同一控制线索。"])

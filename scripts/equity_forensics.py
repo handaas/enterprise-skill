@@ -58,32 +58,69 @@ def select_affiliate_targets(pen: Mapping[str, Any], max_entities: int = 10) -> 
     return out[:max_entities]
 
 
-def _build_dry_run_equity_forensics(root_name: str) -> Dict[str, Any]:
-    return {
-        "dry_run": True,
-        "summary_kpis": {
-            "cycle_count": 1,
-            "abnormal_or_revoked_subs": 1,
-            "zero_paid_holders": 1,
+def _build_dry_run_equity_forensics(root_name: str, *, deep_probe: bool = True) -> Dict[str, Any]:
+    summary_kpis: Dict[str, Any] = {
+        "cycle_count": 1,
+        "abnormal_or_revoked_subs": 1,
+        "zero_paid_holders": 1,
+    }
+    if deep_probe:
+        summary_kpis.update({
             "probed_affiliates": 3,
             "contagion_alerts": 1,
             "shared_bid_buyers": 1,
+        })
+    contagion_matrix = [
+        {
+            "name": "示例智能华东制造有限公司",
+            "relation": "一层对外投资",
+            "ratio": "100%",
+            "status": "存续",
+            "risk_score": "72",
+            "risk_level": "中关注",
+            "risk_flags": "开庭公告(4)、被执行人(1)",
+            "bid_total": 8,
+            "shared_buyers": "示例轨道交通建设集团",
         },
+        {
+            "name": "示例工业视觉研究院有限公司",
+            "relation": "一层对外投资",
+            "ratio": "51%",
+            "status": "存续",
+            "risk_score": "92",
+            "risk_level": "正常参考",
+            "risk_flags": "暂无红线暴露",
+            "bid_total": 5,
+            "shared_buyers": "示例轨道交通建设集团",
+        },
+    ] if deep_probe else []
+    group_bidding_synergy = [
+        {
+            "buyer": "示例轨道交通建设集团",
+            "group_members": "示例智能华东制造有限公司、示例工业视觉研究院有限公司",
+            "member_count": 2,
+            "note": "两家关联子企业均参与同一甲方招投标活动，同一控制下投标需核验回避规定",
+        }
+    ] if deep_probe else []
+    return {
+        "dry_run": True,
+        "deep_probe_enabled": bool(deep_probe),
+        "summary_kpis": summary_kpis,
         "cycle_clues": [
             {
                 "entity": "示例核心员工持股平台（有限合伙）",
                 "pattern": "交叉任职 / 双向股权交集提示",
-                "detail": f"【样例演练】{root_name} 上层股东与下层投资网络出现同一关联实体交叉持股线索，建议核查资本虚增或表决权归集",
+                "detail": f"{root_name} 上层股东与下层投资网络出现同一关联实体交叉持股线索，建议核查资本虚增或表决权归集",
                 "severity": "中关注",
             }
         ],
         "shell_and_anomaly_clues": [
             {
-                "entity": "示例旧件贸易有限公司（样例注销）",
+                "entity": "示例旧件贸易有限公司",
                 "relation": "直接对外投资（30%）",
                 "status": "注销",
                 "clue_type": "非存续被投主体",
-                "detail": "【样例演练】投资存量内存在已注销子公司，计算实质业务盘子时须剔除该主体",
+                "detail": "投资存量内存在已注销子公司，计算实质业务盘子时须剔除该主体",
                 "severity": "提示",
             },
             {
@@ -91,7 +128,7 @@ def _build_dry_run_equity_forensics(root_name: str) -> Dict[str, Any]:
                 "relation": "直接股东",
                 "status": "存续",
                 "clue_type": "股东实缴资本待核验",
-                "detail": "【样例演练】认缴出资与实缴出资存在显著差异，建议核对最新年报实缴记录",
+                "detail": "认缴出资与实缴出资存在显著差异，建议核对最新年报实缴记录",
                 "severity": "提示",
             },
         ],
@@ -100,40 +137,14 @@ def _build_dry_run_equity_forensics(root_name: str) -> Dict[str, Any]:
             {"region": "浙江省杭州市", "count": 1, "note": "视觉研究院节点"},
             {"region": "广东省东莞市", "count": 1, "note": "已注销贸易历史节点"},
         ],
-        "contagion_matrix": [
-            {
-                "name": "示例智能华东制造有限公司",
-                "relation": "一层对外投资",
-                "ratio": "100%",
-                "status": "存续",
-                "risk_score": "72",
-                "risk_level": "中关注",
-                "risk_flags": "开庭公告(4)、被执行人(1)",
-                "bid_total": 8,
-                "shared_buyers": "示例轨道交通建设集团",
-            },
-            {
-                "name": "示例工业视觉研究院有限公司",
-                "relation": "一层对外投资",
-                "ratio": "51%",
-                "status": "存续",
-                "risk_score": "92",
-                "risk_level": "正常参考",
-                "risk_flags": "暂无红线暴露",
-                "bid_total": 5,
-                "shared_buyers": "示例轨道交通建设集团",
-            },
-        ],
-        "group_bidding_synergy": [
-            {
-                "buyer": "示例轨道交通建设集团",
-                "group_members": "示例智能华东制造有限公司、示例工业视觉研究院有限公司",
-                "member_count": 2,
-                "note": "【样例演练】两家关联子企业均参与同一甲方招投标活动，同一控制下投标需核验回避规定",
-            }
-        ],
+        "contagion_matrix": contagion_matrix,
+        "group_bidding_synergy": group_bidding_synergy,
         "probe_errors": [],
-        "methodology": "【样例演练】展示循环交叉持股/空壳非存续筛查，以及集团关联风险传导与同标协同核查。",
+        "methodology": (
+            "展示循环交叉持股/空壳非存续筛查，以及集团关联风险传导与同标协同核查。"
+            if deep_probe
+            else "展示循环交叉持股与空壳非存续筛查。"
+        ),
     }
 
 
@@ -142,11 +153,12 @@ def build_equity_forensics(
     core: Mapping[str, Any],
     *,
     probe_result: Optional[Mapping[str, Any]] = None,
+    deep_probe: bool = True,
     dry_run: bool = False,
 ) -> Dict[str, Any]:
     root_name = _s((pen.get("root") or {}).get("name"), "目标企业")
     if dry_run:
-        return _build_dry_run_equity_forensics(root_name)
+        return _build_dry_run_equity_forensics(root_name, deep_probe=deep_probe)
 
     up_paths = [p for p in (pen.get("upward_paths") or []) if isinstance(p, Mapping)]
     dn_paths = [p for p in (pen.get("downward_paths") or []) if isinstance(p, Mapping)]
@@ -224,9 +236,9 @@ def build_equity_forensics(
     ]
 
     # L4 Contagion Matrix & Group Bidding Synergy
-    probe_result = probe_result or {}
-    affiliates = list(probe_result.get("affiliates") or [])
-    probe_errors = list(probe_result.get("errors") or [])
+    probe_result = (probe_result or {}) if deep_probe else {}
+    affiliates = list(probe_result.get("affiliates") or []) if deep_probe else []
+    probe_errors = list(probe_result.get("errors") or []) if deep_probe else []
     buyer_to_members: Dict[str, List[str]] = {}
     contagion_alerts = 0
     for aff in affiliates:
@@ -236,15 +248,16 @@ def build_equity_forensics(
             buyer_to_members.setdefault(b, []).append(str(aff.get("name")))
 
     group_bidding_synergy: List[Dict[str, Any]] = []
-    for buyer, mems in sorted(buyer_to_members.items(), key=lambda x: -len(x[1])):
-        uniq = list(dict.fromkeys(mems))
-        if len(uniq) >= 2:
-            group_bidding_synergy.append({
-                "buyer": buyer,
-                "group_members": "、".join(uniq),
-                "member_count": len(uniq),
-                "note": "同集团下属/关联主体在相同采购方标讯记录中均有出现，实务投标应核查利益冲突与关联方回避要求",
-            })
+    if deep_probe:
+        for buyer, mems in sorted(buyer_to_members.items(), key=lambda x: -len(x[1])):
+            uniq = list(dict.fromkeys(mems))
+            if len(uniq) >= 2:
+                group_bidding_synergy.append({
+                    "buyer": buyer,
+                    "group_members": "、".join(uniq),
+                    "member_count": len(uniq),
+                    "note": "同集团下属/关联主体在相同采购方标讯记录中均有出现，实务投标应核查利益冲突与关联方回避要求",
+                })
 
     contagion_matrix = [
         {
@@ -263,23 +276,33 @@ def build_equity_forensics(
             "shared_buyers": "、".join(a.get("bid_buyers") or []) or "-",
         }
         for a in affiliates
-    ]
+    ] if deep_probe else []
 
-    return {
-        "dry_run": False,
-        "summary_kpis": {
-            "cycle_count": len(cycle_clues),
-            "abnormal_or_revoked_subs": abn_sub_count,
-            "zero_paid_holders": zero_paid_holders,
+    summary_kpis: Dict[str, Any] = {
+        "cycle_count": len(cycle_clues),
+        "abnormal_or_revoked_subs": abn_sub_count,
+        "zero_paid_holders": zero_paid_holders,
+    }
+    if deep_probe:
+        summary_kpis.update({
             "probed_affiliates": len(contagion_matrix),
             "contagion_alerts": contagion_alerts,
             "shared_bid_buyers": len(group_bidding_synergy),
-        },
+        })
+
+    return {
+        "dry_run": False,
+        "deep_probe_enabled": bool(deep_probe),
+        "summary_kpis": summary_kpis,
         "cycle_clues": cycle_clues,
         "shell_and_anomaly_clues": shell_clues[:25],
         "region_footprint": region_footprint,
         "contagion_matrix": contagion_matrix,
         "group_bidding_synergy": group_bidding_synergy,
         "probe_errors": probe_errors,
-        "methodology": "结合循环持股/空壳非存续筛查、司法记录与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。",
+        "methodology": (
+            "结合循环持股/空壳非存续筛查、司法记录与招采维度对核心子公司/法人股东穿透核查；仅展示客观工商、涉诉与标讯事实。"
+            if deep_probe
+            else "结合循环持股、空壳非存续及股东实缴出资情况进行股权结构筛查；仅展示客观工商登记事实。"
+        ),
     }

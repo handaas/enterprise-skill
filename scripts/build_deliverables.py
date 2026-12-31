@@ -155,6 +155,23 @@ def _clean_v2_bundle(payload: Mapping[str, Any]) -> Dict[str, Any]:
     out["schema_version"] = "v3"
     ds = out.setdefault("data_source", {})
     ds.pop("semantic_review", None)
+    enabled = ds.get("enabled_modules") if isinstance(ds.get("enabled_modules"), Mapping) else {}
+    ca = out.get("core_analysis") if isinstance(out.get("core_analysis"), dict) else {}
+    forensics = ca.get("equity_forensics") if isinstance(ca.get("equity_forensics"), dict) else None
+    if isinstance(forensics, dict):
+        deep_on = bool(
+            forensics.get("deep_probe_enabled")
+            if "deep_probe_enabled" in forensics
+            else enabled.get("deep_probe_enabled", True)
+        )
+        if not deep_on:
+            forensics["deep_probe_enabled"] = False
+            forensics["contagion_matrix"] = []
+            forensics["group_bidding_synergy"] = []
+            if isinstance(forensics.get("summary_kpis"), dict):
+                for _k in ("probed_affiliates", "contagion_alerts", "shared_bid_buyers"):
+                    forensics["summary_kpis"].pop(_k, None)
+            forensics["methodology"] = "结合循环持股、空壳非存续及股东实缴出资情况进行股权结构筛查；仅展示客观工商登记事实。"
     for k in ("abstract", "summary"):
         if out.get(k):
             out[k] = sanitize_scope_copy(out[k])
